@@ -234,36 +234,119 @@
 
   var cf = document.querySelector("[data-contact-form]");
   if (cf) {
-    cf.addEventListener("submit", function (e) {
+    var methodSel = cf.querySelector("[name=method]");
+    var contactIn = cf.querySelector("[name=contact_value]");
+    var contactLabel = cf.querySelector("[data-contact-label]");
+    var contactErr = cf.querySelector("[data-contact-err]");
+    var sendBtn = cf.querySelector("button[type=submit]");
+    var sending = false;
+
+    function phoneOk(v) { return /^01[0125][0-9]{8}$/.test((v || "").replace(/[\s-]/g, "")); }
+    function emailOk(v) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v || ""); }
+
+    function syncMethod() {
+      var m = methodSel.value;
+      if (m === "email") {
+        contactLabel.innerHTML = (AR ? "الإيميل" : "Email") + ' <span class="req">*</span>';
+        contactIn.type = "email";
+        contactIn.placeholder = "name@example.com";
+        contactErr.textContent = AR ? "اكتب إيميل صحيح" : "Enter a valid email";
+      } else {
+        contactLabel.innerHTML = (AR ? (m === "phone" ? "رقم التليفون" : "رقم الواتساب") : (m === "phone" ? "Phone number" : "WhatsApp number")) + ' <span class="req">*</span>';
+        contactIn.type = "tel";
+        contactIn.setAttribute("inputmode", "tel");
+        contactIn.placeholder = "01xxxxxxxxx";
+        contactErr.textContent = AR ? "رقم مصري من ١١ رقم يبدأ بـ 01" : "Egyptian 11-digit number starting with 01";
+      }
+      contactIn.dir = "ltr";
+    }
+    if (methodSel) { syncMethod(); methodSel.addEventListener("change", function () { syncMethod(); contactIn.closest(".field").classList.remove("invalid"); }); }
+
+    function note(kind, text) {
+      var el = cf.querySelector("[data-contact-note]");
+      if (!el) { el = document.createElement("p"); el.setAttribute("data-contact-note", ""); cf.insertBefore(el, cf.querySelector(".form-actions")); }
+      el.className = "notice-line " + kind;
+      el.textContent = text;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    cf.addEventListener("submit", async function (e) {
       e.preventDefault();
+      if (sending) return;
       var name = cf.querySelector("[name=name]");
-      var phone = cf.querySelector("[name=phone]");
+      var inquiry = cf.querySelector("[name=inquiry]");
       var msg = cf.querySelector("[name=message]");
       var badAny = false;
-      function bad2(f, b) { f.closest(".field").classList.toggle("invalid", b); return b; }
+      function bad2(f, b) { var w = f.closest(".field"); if (w) w.classList.toggle("invalid", b); return b; }
       badAny = bad2(name, (name.value || "").trim().length < 3) || badAny;
-      badAny = bad2(phone, !/^01[0125][0-9]{8}$/.test((phone.value || "").replace(/\s|-/g, ""))) || badAny;
-      badAny = bad2(msg, (msg.value || "").trim().length < 5) || badAny;
-      if (badAny) return;
-      var text = [T.msg, T.name + ": " + name.value.trim(), T.phone + ": " + phone.value.trim(), "", msg.value.trim()].join("\n");
-      var wa = "https://wa.me/201015431627?text=" + encodeURIComponent(text);
+      badAny = bad2(inquiry, !(inquiry.value || "").trim()) || badAny;
+      badAny = bad2(contactIn, methodSel.value === "email" ? !emailOk(contactIn.value.trim()) : !phoneOk(contactIn.value)) || badAny;
+      badAny = bad2(msg, (msg.value || "").trim().length < 10) || badAny;
+      if (badAny) {
+        var first = cf.querySelector(".field.invalid");
+        if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      sending = true;
+      var old = sendBtn.innerHTML;
+      sendBtn.disabled = true;
+      sendBtn.setAttribute("aria-busy", "true");
+      sendBtn.textContent = AR ? "بيتبعت…" : "Sending…";
+
+      var payload = {
+        name: name.value.trim(),
+        method: methodSel.value,
+        contact_value: contactIn.value.trim(),
+        inquiry: (inquiry.value || "").trim(),
+        body: msg.value.trim()
+      };
+      var res = await (window.waaiSubmit ? window.waaiSubmit("contact", payload, cf) : Promise.resolve({ ok: false, error: "no-guard" }));
+
+      if (!res.ok) {
+        sending = false;
+        sendBtn.disabled = false;
+        sendBtn.removeAttribute("aria-busy");
+        sendBtn.innerHTML = old;
+        var code = res.error || "";
+        var text;
+        if (code === "no-token") text = AR ? "فحص الأمان لسه ماخلصش. استنى لحظة وجرب تبع، أو كلمنا على واتساب: 01015431627." : "The security check has not finished yet. Wait a moment and try again, or message us on WhatsApp: 01015431627.";
+        else if (code === "turnstile-rejected") text = AR ? "فحص الأمان فشل. جرب تبع، ولو مازال بيفشل كلمنا على واتساب: 01015431627." : "The security check failed. Try again, and if it keeps failing message us on WhatsApp: 01015431627.";
+        else if (code === "network") text = AR ? "مشكلة في الاتصال. جرب تبع." : "Connection problem. Please try again.";
+        else if (code === "name") text = AR ? "اكتب اسمك صح." : "Check your name.";
+        else if (code === "contact") text = AR ? "رقم أو إيميل التواصل مش صح." : "Check your contact details.";
+        else if (code === "message") text = AR ? "الرسالة قصيرة جدًا." : "The message is too short.";
+        else text = AR ? "الرسالة ماتسجلتش. جرب تبع، ولو مازالت المشكلة كلمنا على واتساب: 01015431627." : "The message was not saved. Try again, and if it keeps failing message us on WhatsApp: 01015431627.";
+        note("bad", text);
+        return;
+      }
+
+      var c = (res.data && res.data.contact) || {};
+      var ref = c.ref || "";
+      var dup = !!(res.data && res.data.duplicate);
+      var methodLabel = methodSel.options[methodSel.selectedIndex].text;
+      var waText = [T.msg, (AR ? "الرقم المرجعي: " : "Reference: ") + ref, T.name + ": " + payload.name, (AR ? "رسالتي: " : "My message: ") + payload.body].join("\n");
+
       var box = document.querySelector("[data-contact-result]");
       if (!box) {
         box = document.createElement("div");
         box.className = "ref-box";
         box.setAttribute("data-contact-result", "");
         box.innerHTML = '<p style="font-size:14px;color:#c8d2e4;margin:0 0 12px"></p>' +
+          '<div style="margin:0 0 12px;font-size:13px;color:#9bacc9"></div>' +
           '<div class="form-actions" style="margin:0 0 10px"><a class="btn btn-gold" data-contact-wa target="_blank" rel="noopener"></a>' +
           '<button class="btn btn-ghost" type="button" data-contact-copy></button></div>' +
           '<p style="font-size:14px;color:#c8d2e4;margin:0" data-contact-num></p>';
         cf.parentNode.insertBefore(box, cf.nextSibling);
       }
       var link = box.querySelector("[data-contact-wa]");
-      link.href = wa;
-      link.textContent = AR ? "افتح واتساب وابعت الرسالة" : "Open WhatsApp and send";
-      box.querySelector("p").textContent = AR
-        ? "تم التحقق منك. اضغط الزر ده عشان تفتح واتساب والرسالة جاهزة — لو مافتحش، انسخ الرقم اللي تحت وابعتلنا بنفسك."
-        : "Verified. Tap the button to open WhatsApp with your message ready. If it does not open, copy the number below and message us yourself.";
+      link.href = "https://wa.me/201015431627?text=" + encodeURIComponent(waText);
+      link.textContent = AR ? "تكمل على واتساب (اختياري)" : "Continue on WhatsApp (optional)";
+      box.querySelector("p").innerHTML = (dup ? (AR ? "الرسالة دي مسجلة عندنا بالفعل." : "This message is already recorded.") : (AR ? "تم استلام رسالتك واتسجلت." : "Your message is received and recorded.")) +
+        ' <bdi dir="ltr" style="color:#e0b256;font-weight:700">' + ref + '</bdi>';
+      box.querySelector("div").textContent = AR
+        ? "هيوصلك رد على " + methodLabel + " اللي كتبته. زر واتساب تحت اختياري لو حبيت تكمل معانا أسرع."
+        : "We will reply on the " + methodLabel + " you gave. The WhatsApp button below is optional if you want a faster reply.";
       box.querySelector("[data-contact-num]").innerHTML = (AR ? "الرقم: " : "Number: ") + '<bdi dir="ltr" style="color:#e0b256;font-weight:700">01015431627</bdi>';
       var copy2 = box.querySelector("[data-contact-copy]");
       copy2.textContent = AR ? "انسخ الرقم" : "Copy the number";
@@ -273,6 +356,9 @@
         } else { window.prompt("", "01015431627"); }
       };
       box.classList.add("show");
+      cf.querySelectorAll("input,textarea,select,button").forEach(function (el) { el.disabled = true; });
+      sendBtn.textContent = AR ? "تم الإرسال" : "Sent";
+      sending = true;
       box.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   }

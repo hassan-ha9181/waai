@@ -593,7 +593,7 @@ async function renderClients(data) {
 
 const adminRoot2 = $("[data-admin]");
 if (adminRoot2) {
-  setTimeout(() => { loadAdminTickets(); loadAdminLog(); }, 600);
+  setTimeout(() => { loadAdminTickets(); loadAdminContacts(); loadAdminLog(); }, 600);
   const csvBtn = $("[data-export-csv]");
   if (csvBtn) csvBtn.addEventListener("click", async () => {
     const { data } = await db.from("waai_requests").select("*").order("created_at", { ascending: false });
@@ -606,6 +606,56 @@ if (adminRoot2) {
     a.click();
   });
 }
+
+let contactsFilter = "all";
+async function loadAdminContacts() {
+  const box = $("[data-admin-contacts]"); if (!box) return;
+  let q = db.from("waai_contact_messages").select("*").order("created_at", { ascending: false }).limit(100);
+  if (contactsFilter !== "all") q = q.eq("status", contactsFilter);
+  const { data, error } = await q;
+  if (error) { box.innerHTML = '<p class="notice-line bad">' + esc(error.message) + "</p>"; return; }
+  const stLabel = { new: AR ? "جديد" : "New", follow_up: AR ? "تحت المتابعة" : "Under follow-up", answered: AR ? "تم الرد" : "Answered", closed: AR ? "مقفول" : "Closed" };
+  const ntLabel = { queued: AR ? "في الانتظار" : "Queued", sent: AR ? "اتبعت لمزوّد الإيميل" : "Accepted by the email provider", delivered: AR ? "اتسلّم" : "Delivered", failed: AR ? "فشل" : "Failed" };
+  if (!data || !data.length) {
+    box.innerHTML = '<div class="empty-state"><strong>' + (AR ? "مفيش رسائل في القسم ده." : "No messages in this view.") + "</strong><p>" + (AR ? "أي رسالة تواصل جديدة بتظهر هنا أول ما تتبعت، والإشعار بيتبعت على إيميل الإدارة." : "Any new contact message appears here as soon as it is sent, and the admin email notification goes out with it.") + "</p></div>";
+    return;
+  }
+  const opts = (cur) => Object.keys(stLabel).map((k) => `<option value="${k}"${k === cur ? " selected" : ""}>${stLabel[k]}</option>`).join("");
+  box.innerHTML = data.map((m) => {
+    const reply = m.method === "email"
+      ? `<a class="btn btn-ghost btn-sm" href="mailto:${esc(m.contact_value)}">${AR ? "رد بالإيميل" : "Reply by email"}</a>`
+      : `<a class="btn btn-gold btn-sm" target="_blank" rel="noopener" href="https://wa.me/${esc(String(m.contact_value).replace(/[^0-9]/g, "").replace(/^0/, "20"))}?text=${encodeURIComponent((AR ? "بخصوص رسالتك على واعي (" : "About your message to WAAI (") + m.ref + ")")}">${AR ? "رد على واتساب" : "Reply on WhatsApp"}</a>`;
+    return `<article class="req" data-contact-item="${m.id}">
+    <div class="req-top"><span class="req-ref" dir="ltr">${esc(m.ref)}</span><span class="pill">${stLabel[m.status] || esc(m.status)}</span></div>
+    <h3>${esc(m.name)}</h3>
+    <p class="muted small">${m.method === "email" ? (AR ? "إيميل" : "Email") : m.method === "phone" ? (AR ? "تليفون" : "Phone") : (AR ? "واتساب" : "WhatsApp")}: <bdi dir="ltr">${esc(m.contact_value)}</bdi> · ${esc(m.inquiry)} · ${fmtTs(m.created_at)}</p>
+    <div class="req-details" style="white-space:pre-wrap">${esc(m.body)}</div>
+    <p class="muted small">${AR ? "إشعار الإيميل" : "Email notification"}: ${ntLabel[m.notify_status] || esc(m.notify_status)}${m.notify_detail && m.notify_status === "failed" ? ' <span dir="ltr" class="muted">' + esc(String(m.notify_detail).slice(0, 70)) + "</span>" : ""}</p>
+    <div class="form-actions" style="margin:0 0 6px">
+      <select data-contact-status="${m.id}" aria-label="${AR ? "حالة الرسالة" : "Message status"}">${opts(m.status)}</select>
+      ${reply}
+      <span class="muted small" data-contact-saved="${m.id}"></span>
+    </div>
+  </article>`;
+  }).join("");
+  $$("[data-contact-status]").forEach((sel) => sel.addEventListener("change", async () => {
+    const id = sel.dataset.contactStatus;
+    const note = $(`[data-contact-saved="${id}"]`);
+    if (note) { note.className = "muted small"; note.textContent = T.saving; }
+    const { error: err } = await db.from("waai_contact_messages").update({ status: sel.value, updated_at: new Date().toISOString() }).eq("id", id);
+    if (note) {
+      note.className = err ? "notice-line bad" : "notice-line ok";
+      note.textContent = err ? err.message : (AR ? "الحالة اتحدثت." : "Status saved.");
+    }
+    if (!err) setTimeout(() => loadAdminContacts(), 700);
+  }));
+}
+
+$$("[data-contacts-filter]").forEach((b) => b.addEventListener("click", () => {
+  contactsFilter = b.dataset.contactsFilter;
+  $$("[data-contacts-filter]").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  loadAdminContacts();
+}));
 
 async function loadAdminTickets() {
   const box = $("[data-admin-tickets]"); if (!box) return;

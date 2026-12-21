@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=1797851754">
+<link rel="stylesheet" href="../assets/css/style.css?v=1797852216">
 <script>document.documentElement.className+=" js";</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "WAAI", "alternateName": "واعي", "url": "https://hassan-ha9181.github.io/waai/", "logo": "https://hassan-ha9181.github.io/waai/assets/img/emblem.svg", "telephone": "+201015431627", "areaServed": "EG", "address": {"@type": "PostalAddress", "addressLocality": "Cairo", "addressCountry": "EG"}}</script>
 
@@ -73,14 +73,19 @@
 
 <div class="form-wrap" style="margin-block-start:44px" data-reveal>
 <h2 style="font-size:clamp(20px,2.6vw,28px);margin-block-end:8px">ابعت طلبك من هنا</h2>
-<p style="color:#9bacc9;font-size:14.5px">النموذج بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش داتا بتتخزن على الموقع.</p>
+<p style="color:#9bacc9;font-size:14.5px">اكتب رسالتك هنا وهتتسجل عندنا برقم مرجعي، وهنرد عليك على وسيلة التواصل اللي تختارها. واتساب موجود كطريق إضافي بعد ما تبعت.</p>
 <form method="post" data-turnstile data-contact-form novalidate style="margin-block-start:22px">
 <div class="two">
-<div class="field"><label for="c-name">الاسم <span class="req">*</span></label><input id="c-name" name="name" autocomplete="name" required><div class="err">اكتب اسمك</div></div>
-<div class="field"><label for="c-phone">رقم الموبايل <span class="req">*</span></label><input id="c-phone" name="phone" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr" required><div class="err">رقم مصري من ١١ رقم يبدأ بـ 01</div></div>
+<div class="field"><label for="c-name">الاسم <span class="req">*</span></label><input id="c-name" name="name" autocomplete="name" maxlength="80" required><div class="err">اكتب اسمك</div></div>
+<div class="field"><label for="c-inquiry">نوع الطلب أو الاستفسار <span class="req">*</span></label><select id="c-inquiry" name="inquiry" required><option value="تقديم على وظيفة">تقديم على وظيفة</option><option value="مراجعة مستندات التقديم">مراجعة مستندات التقديم</option><option value="إعداد أو تحسين CV">إعداد أو تحسين CV</option><option value="تصميم موقع">تصميم موقع</option><option value="إنشاء تطبيق">إنشاء تطبيق</option><option value="تصميم إعلان">تصميم إعلان</option><option value="إنتاج فيديو">إنتاج فيديو</option><option value="طلب بحث أو تقرير">طلب بحث أو تقرير</option><option value="تصميم صورة أو بوستر">تصميم صورة أو بوستر</option><option value="استفسار عام">استفسار عام</option><option value="حاجة تانية">حاجة تانية</option></select><div class="err">اختار نوع الطلب</div></div>
 </div>
-<div class="field"><label for="c-msg">رسالتك <span class="req">*</span></label><textarea id="c-msg" name="message" required></textarea><div class="err">اكتب رسالتك</div></div>
-<div class="form-actions"><button class="btn btn-gold" type="submit"><svg class="i " aria-hidden="true"><use href="#i-wa"/></svg>افتح واتساب</button>
+<div class="two">
+<div class="field"><label for="c-method">وسيلة التواصل <span class="req">*</span></label><select id="c-method" name="method" required><option value="whatsapp">واتساب</option><option value="phone">تليفون</option><option value="email">إيميل</option></select><div class="err">اختار وسيلة التواصل</div></div>
+<div class="field"><label for="c-contact" data-contact-label>رقم الواتساب <span class="req">*</span></label><input id="c-contact" name="contact_value" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr" maxlength="160" required><div class="err" data-contact-err>رقم مصري من ١١ رقم يبدأ بـ 01</div></div>
+</div>
+<div class="field"><label for="c-msg">رسالتك <span class="req">*</span></label><textarea id="c-msg" name="message" minlength="10" maxlength="3000" required></textarea><div class="err">اكتب رسالتك في ١٠ حروف على الأقل</div></div>
+<p class="notice-line" style="font-size:13.5px">البيانات اللي بتكتبها هنا بنستخدمها عشان نرد على استفسارك ونتواصل معاك بخصوصه بس. مش بنشاركها مع حد تاني، وتقدر تطلب حذفها في أي وقت. التفاصيل في <a href="../privacy/" style="color:#e0b256">سياسة الخصوصية</a>.</p>
+<div class="form-actions"><button class="btn btn-gold" type="submit">ابعت الرسالة</button>
 <a class="btn btn-ghost" href="../order/">اطلب خدمة محددة</a></div>
 </form></div>
 </div></section>
@@ -116,9 +121,9 @@
 <p class="disclaimer">WAAI منصة خدمات مستقلة وغير تابعة لأي جهة توظيف أو شركة. خدمة التقديم على الوظائف مدفوعة مقابل التقديم ومراجعة الأوراق، والتعيين غير مضمون.</p>
 <div class="footer-bottom"><span>© <span data-year>2026</span> WAAI — واعي</span><span>القاهرة · مصر</span></div>
 </div></footer>
-<script src="../assets/js/app.js?v=1797851754" defer></script>
-<script type="module" src="../assets/js/assist.js?v=1797851754"></script>
-<script src="../assets/js/security.js?v=1797851754"></script>
-<script src="../assets/js/turnstile-config.js?v=1797851754"></script>
-<script type="module" src="../assets/js/turnstile.js?v=1797851754"></script>
+<script src="../assets/js/app.js?v=1797852216" defer></script>
+<script type="module" src="../assets/js/assist.js?v=1797852216"></script>
+<script src="../assets/js/security.js?v=1797852216"></script>
+<script src="../assets/js/turnstile-config.js?v=1797852216"></script>
+<script type="module" src="../assets/js/turnstile.js?v=1797852216"></script>
 </body></html>
