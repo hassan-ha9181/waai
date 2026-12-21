@@ -81,6 +81,27 @@
 </div>
 <input class="jobs-search" data-jobs-search placeholder="Search by job, employer or governorate">
 </div>
+<div class="jobs-adv">
+<label>Governorate<select data-f-gov><option value="">All</option></select></label>
+<label>Qualification<select data-f-qual><option value="">All</option></select></label>
+<label>Job type<select data-f-type><option value="">All</option></select></label>
+<label>Workplace<select data-f-place><option value="">All</option></select></label>
+<label>Your age<input data-f-age type="number" inputmode="numeric" min="16" max="70" dir="ltr"></label>
+</div>
+
+<div class="match-box">
+<h2 style="font-size:clamp(18px,2.2vw,22px);margin:0 0 6px">WAAI MATCH</h2>
+<p class="muted small" style="margin:0 0 12px">Enter your qualification, age and governorate: we show the vacancies that fit and why, using the published requirements only.</p>
+<form class="match-form" data-match>
+<input name="qualification" placeholder="Your qualification">
+<input name="specialty" placeholder="Specialty">
+<input name="governorate" placeholder="Governorate">
+<input name="age" type="number" inputmode="numeric" min="16" max="70" placeholder="Age" dir="ltr">
+<button class="btn btn-gold btn-sm" type="submit">Match me</button>
+<button class="btn btn-ghost btn-sm" type="button" data-match-reset>Clear</button>
+</form>
+<p class="notice-line" data-match-note hidden></p>
+</div>
 <div class="job-list" data-jobs><p class="muted">…</p></div>
 <div class="note" style="margin-block-start:26px">No suitable vacancy? Send the job announcement on WhatsApp and we will check whether you can apply.</div>
 </div></section>

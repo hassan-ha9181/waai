@@ -129,6 +129,18 @@
 <div class="field"><label>تاريخ النشر</label><input name="published_at" type="date" dir="ltr"></div>
 <div class="field"><label>رابط الإعلان الأصلي</label><input name="source_url" dir="ltr" placeholder="https://"></div>
 </div>
+<div class="two">
+<div class="field"><label>بداية التقديم</label><input name="apply_start" type="date" dir="ltr"></div>
+<div class="field"><label>حالة الإعلان</label><select name="status"><option value="open">متاحة</option><option value="closed">انتهى التقديم</option><option value="stopped">تم إيقاف الإعلان</option></select></div>
+</div>
+<div class="two">
+<div class="field"><label>نوع الوظيفة</label><input name="job_type" placeholder="دوام كامل / جزئي / تعاقد"></div>
+<div class="field"><label>مكان العمل</label><input name="workplace" placeholder="مقر العمل"></div>
+</div>
+<div class="two">
+<div class="field"><label>التخصص</label><input name="specialty"></div>
+<div class="field"><label>الشروط بالتفصيل</label><input name="requirements" placeholder="كل شرط في سطر></div>
+</div>
 <div class="field"><label>وصف مختصر</label><textarea name="description"></textarea></div>
 <label class="check-line"><input type="checkbox" name="published" checked> منشورة على الموقع</label>
 <div class="form-actions"><button class="btn btn-gold btn-sm" type="submit">أضف الوظيفة</button>

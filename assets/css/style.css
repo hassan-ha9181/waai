@@ -444,3 +444,15 @@ table.adm input.mini{width:88px}
 .months{display:flex;gap:18px;align-items:flex-end;height:150px;padding:10px 4px}
 .mcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;height:100%;justify-content:flex-end}
 .mbar{display:block;width:26px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#e0b256,#8a6516);height:var(--h);min-height:3px}
+
+/* phase 3: jobs directory + match + alerts */
+.jobs-adv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-block:16px 22px}
+.jobs-adv label{display:grid;gap:6px;font-size:13px;color:#9fb0cb}
+.jobs-adv select,.jobs-adv input{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 12px;color:#eef3fb;font:inherit;font-size:14px}
+.match-box{background:rgba(224,178,86,.06);border:1px solid rgba(224,178,86,.28);border-radius:16px;padding:18px;margin-block:18px}
+.match-form{display:flex;gap:10px;flex-wrap:wrap}
+.match-form input{flex:1;min-width:150px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:10px 12px;color:#eef3fb;font:inherit;font-size:14px}
+.job-match{margin:8px 0;font-size:14px;color:#e0b256}
+.job-req summary{cursor:pointer;color:#e0b256;font-size:14px;margin-block:6px}
+.job-req p{font-size:14px;color:#c8d2e4;margin:8px 0 0}
+.notice-line.ok{color:#7ddc9a}

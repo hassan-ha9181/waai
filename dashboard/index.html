@@ -74,6 +74,20 @@
 <a class="btn btn-gold btn-sm" href="../order/">طلب جديد</a>
 <a class="btn btn-ghost btn-sm" href="#" data-logout>خروج</a>
 </div></div>
+<div class="match-box" style="margin-block-end:22px">
+<h2 style="font-size:clamp(18px,2.2vw,22px);margin:0 0 6px">WAAI ALERT</h2>
+<p class="muted small" style="margin:0 0 12px">سجّل بياناتك مرة واحدة، وأي وظيفة جديدة تناسبك هتظهر هنا في حسابك. الإيميل محتاج دومين باسم واعي، فالتنبيه دلوقتي جوه حسابك.</p>
+<form class="match-form" data-alert-form>
+<input name="governorate" placeholder="المحافظة">
+<input name="qualification" placeholder="المؤهل">
+<input name="specialty" placeholder="التخصص">
+<input name="age" type="number" inputmode="numeric" min="16" max="70" placeholder="السن" dir="ltr">
+<button class="btn btn-gold btn-sm" type="submit">فعّل التنبيه</button>
+<button class="btn btn-ghost btn-sm" type="button" data-alert-off>إيقاف</button>
+</form>
+<p class="muted small" data-alert-state></p>
+<div data-alert-jobs class="req-list"></div>
+</div>
 <div class="req-list" data-requests><p class="muted">…</p></div>
 </div></section></main><script type="module" src="../assets/js/account.js"></script><footer class="footer"><div class="container">
 <div class="footer-grid">

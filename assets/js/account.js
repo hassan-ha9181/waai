@@ -314,6 +314,12 @@ if (adminRoot) {
         deadline: f.deadline.value || null, age_min: num(f.age_min.value), age_max: num(f.age_max.value),
         source_url: f.source_url.value.trim() || null, description: f.description.value.trim() || null,
         published_at: f.published_at && f.published_at.value ? f.published_at.value : null,
+        job_type: f.job_type ? f.job_type.value.trim() || null : null,
+        workplace: f.workplace ? f.workplace.value.trim() || null : null,
+        apply_start: f.apply_start && f.apply_start.value ? f.apply_start.value : null,
+        specialty: f.specialty ? f.specialty.value.trim() || null : null,
+        requirements: f.requirements ? f.requirements.value.trim() || null : null,
+        status: f.status ? f.status.value : "open",
         published: f.published.checked
       };
       if (!row.title || !row.employer) { msg.textContent = AR ? "اكتب اسم الوظيفة والجهة." : "Job title and employer are required."; return; }
@@ -584,4 +590,57 @@ async function loadAdminLog() {
   if (!data || !data.length) { box.innerHTML = '<p class="muted small">' + (AR ? "مفيش عمليات مسجلة بعد." : "No logged actions yet.") + "</p>"; return; }
   box.innerHTML = '<div class="table-wrap"><table class="adm"><thead><tr><th>' + (AR ? "الوقت" : "Time") + '</th><th>' + (AR ? "العملية" : "Action") + '</th><th>' + (AR ? "الطلب" : "Request") + '</th><th>' + (AR ? "التفاصيل" : "Detail") + "</th></tr></thead><tbody>" +
     data.map((l) => `<tr><td class="muted small">${fmtTs(l.created_at)}</td><td>${l.action}</td><td dir="ltr">${esc(l.entity_id || "")}</td><td class="muted small">${esc(l.detail || "")}</td></tr>`).join("") + "</tbody></table></div>";
+}
+
+
+/* ---------------- WAAI ALERT (job alerts in the account) ---------------- */
+const alertForm = $("[data-alert-form]");
+if (alertForm) {
+  let cur = null;
+  const norm = (x) => String(x || "").trim().toLowerCase();
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  async function loadAlert() {
+    const { data: s } = await db.auth.getSession();
+    if (!s.session) return;
+    const { data } = await db.from("waai_job_alerts").select("*").eq("user_id", s.session.user.id).maybeSingle();
+    cur = data || null;
+    const st = $("[data-alert-state]");
+    if (cur) {
+      alertForm.governorate.value = cur.governorate || ""; alertForm.qualification.value = cur.qualification || "";
+      alertForm.specialty.value = cur.specialty || ""; alertForm.age.value = cur.age || "";
+      if (st) st.textContent = cur.active ? (AR ? "التنبيه مفعّل." : "Alerts are on.") : (AR ? "التنبيه متوقف." : "Alerts are off.");
+    } else if (st) st.textContent = AR ? "مفيش تنبيه مسجل." : "No alert saved yet.";
+    showMatches();
+  }
+  async function showMatches() {
+    const box = $("[data-alert-jobs]"); if (!box) return;
+    const { data } = await db.from("waai_jobs").select("*").eq("published", true).order("created_at", { ascending: false });
+    const rows = (data || []).filter((j) => {
+      if (j.status === "stopped") return false;
+      if (j.deadline && new Date(j.deadline) < today) return false;
+      if (!cur) return true;
+      const okG = !cur.governorate || !j.governorate || norm(j.governorate).includes(norm(cur.governorate));
+      const okQ = !cur.qualification || !j.qualification || norm(j.qualification).includes(norm(cur.qualification));
+      const okA = !cur.age || ((!j.age_min || cur.age >= j.age_min) && (!j.age_max || cur.age <= j.age_max));
+      const okS = !cur.specialty || norm([j.specialty, j.title, j.requirements].join(" ")).includes(norm(cur.specialty));
+      return okG && okQ && okA && okS;
+    }).slice(0, 5);
+    box.innerHTML = rows.length ? rows.map((j) => `<article class="req"><div class="req-top"><span class="pill">${j.sector === "government" ? (AR ? "حكومي" : "Government") : (AR ? "خاص" : "Private")}</span></div><h3>${esc(j.title)}</h3><p class="muted small">${esc(j.employer)}${j.governorate ? " · " + esc(j.governorate) : ""}${j.deadline ? " · " + (AR ? "آخر موعد " : "deadline ") + String(j.deadline).slice(0, 10) : ""}</p><a class="btn btn-ghost btn-sm" href="../jobs/">${AR ? "افتح الوظائف" : "Open jobs"}</a></article>`).join("") : '<p class="muted small">' + (AR ? "مفيش وظائف مطابقة منشورة دلوقتي." : "No matching vacancies published right now.") + "</p>";
+  }
+  alertForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { data: s } = await db.auth.getSession();
+    const payload = { user_id: s.session.user.id, governorate: alertForm.governorate.value.trim() || null, qualification: alertForm.qualification.value.trim() || null, specialty: alertForm.specialty.value.trim() || null, age: Number(alertForm.age.value) || null, active: true };
+    const { error } = await db.from("waai_job_alerts").upsert(payload, { onConflict: "user_id" });
+    const st = $("[data-alert-state]");
+    if (st) st.textContent = error ? error.message : (AR ? "التنبيه اتفعّل. أي وظيفة مطابقة هتظهر هنا." : "Alerts are on. Matching vacancies appear here.");
+    await loadAlert();
+  });
+  const off = $("[data-alert-off]");
+  if (off) off.addEventListener("click", async () => {
+    if (!cur) return;
+    await db.from("waai_job_alerts").update({ active: false }).eq("id", cur.id);
+    await loadAlert();
+  });
+  setTimeout(loadAlert, 700);
 }

@@ -81,6 +81,27 @@
 </div>
 <input class="jobs-search" data-jobs-search placeholder="دوّر باسم الوظيفة أو الجهة أو المحافظة">
 </div>
+<div class="jobs-adv">
+<label>المحافظة<select data-f-gov><option value="">الكل</option></select></label>
+<label>المؤهل<select data-f-qual><option value="">الكل</option></select></label>
+<label>نوع الوظيفة<select data-f-type><option value="">الكل</option></select></label>
+<label>مكان العمل<select data-f-place><option value="">الكل</option></select></label>
+<label>سنك<input data-f-age type="number" inputmode="numeric" min="16" max="70" dir="ltr"></label>
+</div>
+
+<div class="match-box">
+<h2 style="font-size:clamp(18px,2.2vw,22px);margin:0 0 6px">WAAI MATCH</h2>
+<p class="muted small" style="margin:0 0 12px">اكتب مؤهلك وسنك ومحافظتك، وإحنا نعرض الوظائف اللي تناسبك ونقولك سبب المطابقة أو عدمها — من الشروط المعلنة بس.</p>
+<form class="match-form" data-match>
+<input name="qualification" placeholder="مؤهلك الدراسي">
+<input name="specialty" placeholder="التخصص">
+<input name="governorate" placeholder="المحافظة">
+<input name="age" type="number" inputmode="numeric" min="16" max="70" placeholder="السن" dir="ltr">
+<button class="btn btn-gold btn-sm" type="submit">طابقني</button>
+<button class="btn btn-ghost btn-sm" type="button" data-match-reset>مسح</button>
+</form>
+<p class="notice-line" data-match-note hidden></p>
+</div>
 <div class="job-list" data-jobs><p class="muted">…</p></div>
 <div class="note" style="margin-block-start:26px">مفيش وظيفة مناسبة؟ ابعتلنا إعلان الوظيفة على واتساب وإحنا نراجعها ونقولك تقدر تقدم ولا لأ.</div>
 </div></section>
