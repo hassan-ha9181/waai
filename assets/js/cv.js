@@ -111,14 +111,15 @@ if (root) {
     const up = await db.storage.from("waai-files").upload(path, file, { upsert: false });
     if (up.error) { msg.textContent = up.error.message; return; }
     const ref = "WAAI-" + new Date().toISOString().slice(2, 10).replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
-    const ins = await db.from("waai_requests").insert({
-      ref, user_id: session.user.id, service: "cv", status: "new",
+    const res = await (window.waaiSubmit ? window.waaiSubmit("order", {
+      ref, service: "cv",
       name: form.name.value.trim() || session.user.email, phone: form.phone.value.trim() || "",
       email: form.email.value.trim() || session.user.email,
       details: (AR ? "طلب مراجعة وتحسين سيرة ذاتية مرفوعة." : "Review and improve an uploaded CV.") + " [" + file.name + "]",
       timeline: AR ? "خلال أسبوع" : "Within a week"
-    }).select().single();
-    if (ins.error) { msg.textContent = ins.error.message; return; }
+    }) : Promise.resolve({ ok: false, error: "no-guard" }));
+    if (!res.ok) { msg.textContent = res.error === "no-token" ? (AR ? "فحص الأمان لسه ماخلصش. جرب تبع." : "The security check has not finished. Try again.") : String(res.error || ""); return; }
+    const ins = { data: res.data.request };
     await db.from("waai_files").insert({ request_id: ins.data.id, user_id: session.user.id, path, filename: file.name, size_bytes: file.size });
     msg.textContent = AR ? "وصلنا ملفك. رقم الطلب: " + ref : "Got your file. Reference: " + ref;
     const box = $("[data-cv-ref]"); if (box) { box.hidden = false; box.innerHTML = `<div class="ref-box"><div class="ref-code" dir="ltr">${esc(ref)}</div><p class="muted small">${AR ? "تابع الطلب من حسابك أو من صفحة المتابعة." : "Track it from your account or the tracking page."}</p></div>`; }

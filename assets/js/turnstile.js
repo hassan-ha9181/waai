@@ -12,6 +12,7 @@ if (cfg.siteKey) {
       box.style.margin = "10px 0";
       f.prepend(box);
       const id = window.turnstile.render(box, { sitekey: cfg.siteKey, theme: "dark", language: "ar" });
+      f.dataset.tsWidget = id;
       f.addEventListener("submit", (ev) => {
         if (!f.dataset.tsFirstTry) f.dataset.tsFirstTry = String(Date.now());
         const token = window.turnstile.getResponse(id);
@@ -55,3 +56,32 @@ if (cfg.siteKey) {
   document.head.appendChild(s);
 }
 export {};
+
+// Verified submit: the row is written by the server only after Turnstile passes.
+window.waaiSubmit = async function (kind, payload, formEl) {
+  const cfg = window.WAAI_TURNSTILE || {};
+  const form = formEl || document.querySelector("form[data-turnstile]");
+  const id = form && form.dataset.tsWidget;
+  let token = "";
+  try { token = (id && window.turnstile && window.turnstile.getResponse(id)) || ""; } catch (e) { token = ""; }
+  if (!token) return { ok: false, error: "no-token" };
+  let jwt = "";
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (k.indexOf("auth-token") > -1) {
+        const v = JSON.parse(localStorage.getItem(k) || "{}");
+        if (v && v.access_token) jwt = v.access_token;
+      }
+    }
+  } catch (e) {}
+  const url = (cfg.verifyUrl || "").replace("turnstile-verify", "waai-submit");
+  const headers = { "Content-Type": "application/json", apikey: "sb_publishable_uIa4mdxBt62WyaKLJzO2XQ_uE1yEY9-" };
+  if (jwt) headers.Authorization = "Bearer " + jwt;
+  try {
+    const r = await fetch(url, { method: "POST", headers, body: JSON.stringify({ kind, token, payload }) });
+    const j = await r.json().catch(function () { return {}; });
+    return { ok: !!j.success, data: j, error: j.error || (r.ok ? null : "http-" + r.status) };
+  } catch (e) {
+    return { ok: false, error: "network" };
+  }
+};

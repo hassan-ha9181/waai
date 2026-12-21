@@ -69,7 +69,13 @@ if (signupForm) {
     mark(signupForm.password, pass.length < 8);
     if (bad) return;
     signupForm.querySelector("button").disabled = true;
-    const { data, error } = await db.auth.signUp({ email, password: pass, options: { data: { full_name: name, phone } } });
+    const res = await (window.waaiSubmit ? window.waaiSubmit("signup", { email, password: pass, name, phone }, signupForm) : Promise.resolve({ ok: false, error: "no-guard" }));
+    if (!res.ok) {
+      signupForm.querySelector("button").disabled = false;
+      flash(msg, res.error === "no-token" ? (AR ? "فحص الأمان لسه ماخلصش. استنى لحظة وجرب تبع." : "The security check has not finished. Wait a moment and try again.") : String(res.error || ""), "bad");
+      return;
+    }
+    const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
     signupForm.querySelector("button").disabled = false;
     if (error) { flash(msg, error.message, "bad"); return; }
     if (data.session) { location.href = "../dashboard/"; }
@@ -273,9 +279,10 @@ if (orderForm) {
     note.className = "muted small";
     note.textContent = T.saving;
     box.appendChild(note);
-    const { error } = await db.from("waai_requests").insert(payload);
-    note.textContent = error ? (AR ? "الطلب ما اتسجلش في النظام: " : "Could not save the request: ") + error.message
-                             : (AR ? "الطلب اتسجل في النظام." : "Request saved in the system.");
+    const res = await (window.waaiSubmit ? window.waaiSubmit("order", payload, orderForm) : Promise.resolve({ ok: false, error: "no-guard" }));
+    note.textContent = res.ok ? (AR ? "الطلب اتسجل في النظام." : "Request saved in the system.")
+      : res.error === "no-token" ? (AR ? "فحص الأمان لسه ماخلصش. استنى لحظة وجرب تبع، أو كلمنا على واتساب 01015431627." : "The security check has not finished. Wait a moment and try again, or WhatsApp 01015431627.")
+      : (AR ? "الطلب ما اتسجلش في النظام: " : "Could not save the request: ") + String(res.error || "");
   }
 }
 
@@ -481,12 +488,12 @@ if (supportRoot) {
       reqId = rr ? rr.id : null;
       if (!reqId) { msg.textContent = AR ? "مفيش طلب بالرقم ده في حسابك." : "No request with that reference in your account."; return; }
     }
-    const { data: t, error } = await db.from("waai_tickets").insert({
-      user_id: s.session.user.id, subject: tForm.subject.value.trim(),
-      category: tForm.category.value, request_id: reqId
-    }).select().single();
-    if (error) { msg.textContent = error.message; return; }
-    await db.from("waai_ticket_messages").insert({ ticket_id: t.id, author: "client", author_id: s.session.user.id, body: tForm.body.value.trim() });
+    const res = await (window.waaiSubmit ? window.waaiSubmit("ticket", {
+      subject: tForm.subject.value.trim(), category: tForm.category.value, request_id: reqId,
+      body: tForm.body.value.trim()
+    }, tForm) : Promise.resolve({ ok: false, error: "no-guard" }));
+    if (!res.ok) { msg.textContent = res.error === "no-token" ? (AR ? "فحص الأمان لسه ماخلصش، جرب تبع." : "The security check has not finished, try again.") : String(res.error || ""); return; }
+    const t = res.data.ticket;
     msg.textContent = AR ? "التذكرة اتفتحت: " + t.ref : "Ticket opened: " + t.ref;
     tForm.reset(); await loadTickets();
   });
