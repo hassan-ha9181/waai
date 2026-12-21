@@ -681,3 +681,26 @@ async function loadQuote(reqId) {
   if (a) a.addEventListener("click", () => act(a.dataset.qAccept, "accepted"));
   if (r) r.addEventListener("click", () => act(r.dataset.qReject, "rejected"));
 }
+
+
+/* ---------------- admin: sign-in log and error log ---------------- */
+const secRoot = $("[data-admin]");
+if (secRoot) {
+  setTimeout(async () => {
+    const lb = $("[data-login-log]"), eb = $("[data-error-log]");
+    if (lb) {
+      const { data } = await db.from("waai_login_events").select("*").order("created_at", { ascending: false }).limit(20);
+      lb.innerHTML = (data || []).length
+        ? '<div class="table-wrap"><table class="adm"><thead><tr><th>' + (AR ? "الوقت" : "Time") + '</th><th>' + (AR ? "النتيجة" : "Outcome") + '</th><th>' + (AR ? "الإيميل (مشفّر)" : "Email (hashed)") + '</th><th>' + (AR ? "السبب" : "Reason") + '</th></tr></thead><tbody>' +
+          data.map((l) => `<tr><td class="muted small">${fmtTs(l.created_at)}</td><td>${l.outcome === "success" ? (AR ? "نجح" : "Success") : (AR ? "فشل" : "Failed")}</td><td dir="ltr" class="muted small">${esc(l.email_hash || "")}</td><td class="muted small">${esc(l.reason || "")}</td></tr>`).join("") + '</tbody></table></div>'
+        : '<p class="muted small">' + (AR ? "مفيش محاولات دخول مسجلة بعد." : "No sign-in attempts logged yet.") + "</p>";
+    }
+    if (eb) {
+      const { data } = await db.from("waai_errors").select("*").order("created_at", { ascending: false }).limit(20);
+      eb.innerHTML = (data || []).length
+        ? '<div class="table-wrap"><table class="adm"><thead><tr><th>' + (AR ? "الوقت" : "Time") + '</th><th>' + (AR ? "الصفحة" : "Page") + '</th><th>' + (AR ? "الخطأ" : "Error") + '</th></tr></thead><tbody>' +
+          data.map((e2) => `<tr><td class="muted small">${fmtTs(e2.created_at)}</td><td dir="ltr" class="muted small">${esc(e2.page || "")}</td><td class="muted small">${esc(e2.message || "")}</td></tr>`).join("") + '</tbody></table></div>'
+        : '<p class="muted small">' + (AR ? "مفيش أخطاء مسجلة." : "No errors logged.") + "</p>";
+    }
+  }, 1600);
+}
