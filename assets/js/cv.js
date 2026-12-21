@@ -105,24 +105,45 @@ if (root) {
   const upInput = $("[data-cv-upload]");
   if (upInput) upInput.addEventListener("change", async () => {
     const file = upInput.files[0]; if (!file) return;
-    if (!session) { msg.textContent = AR ? "سجّل دخول عشان تبعت ملفك وتاخد رقم مرجعي." : "Sign in to send your file and get a reference."; return; }
-    msg.textContent = AR ? "بيرفع…" : "Uploading…";
-    const path = `${session.user.id}/cv/${Date.now()}-${file.name.replace(/[^\w.\-]/g, "_")}`;
-    const up = await db.storage.from("waai-files").upload(path, file, { upsert: false });
-    if (up.error) { msg.textContent = up.error.message; return; }
+    const form = $("[data-cv-form]");
+    const resetTs = () => { try { const id = form && form.dataset.tsWidget; if (id && window.turnstile) window.turnstile.reset(id); } catch (e) {} };
+    const fail = (t) => { msg.textContent = t; upInput.value = ""; resetTs(); };
+    if (!session) return fail(AR ? "سجّل دخول عشان تبعت ملفك وتاخد رقم مرجعي." : "Sign in to send your file and get a reference.");
+    if (!["application/pdf", "image/jpeg", "image/png"].includes(file.type)) return fail(AR ? "الملف لازم يكون PDF أو صورة JPG/PNG." : "The file must be PDF, JPG or PNG.");
+    if (file.size > 5 * 1024 * 1024) return fail(AR ? "حجم الملف أكبر من ٥ ميجا." : "The file is larger than 5 MB.");
+
+    msg.textContent = AR ? "بنتحقق…" : "Verifying…";
     const ref = "WAAI-" + new Date().toISOString().slice(2, 10).replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+    // The request is verified server-side first: nothing is uploaded unless it is accepted.
     const res = await (window.waaiSubmit ? window.waaiSubmit("order", {
       ref, service: "cv",
       name: form.name.value.trim() || session.user.email, phone: form.phone.value.trim() || "",
       email: form.email.value.trim() || session.user.email,
       details: (AR ? "طلب مراجعة وتحسين سيرة ذاتية مرفوعة." : "Review and improve an uploaded CV.") + " [" + file.name + "]",
       timeline: AR ? "خلال أسبوع" : "Within a week"
-    }) : Promise.resolve({ ok: false, error: "no-guard" }));
-    if (!res.ok) { msg.textContent = res.error === "no-token" ? (AR ? "فحص الأمان لسه ماخلصش. جرب تبع." : "The security check has not finished. Try again.") : String(res.error || ""); return; }
-    const ins = { data: res.data.request };
-    await db.from("waai_files").insert({ request_id: ins.data.id, user_id: session.user.id, path, filename: file.name, size_bytes: file.size });
+    }, form) : Promise.resolve({ ok: false, error: "no-guard" }));
+    if (!res.ok) {
+      return fail(res.error === "no-token"
+        ? (AR ? "فحص الأمان لسه ماخلصش. استنى لحظة وجرب تبع." : "The security check has not finished. Wait a moment and try again.")
+        : (AR ? "الملف ماتبعتش. جرب تبع." : "The file was not sent. Try again."));
+    }
+    const request = res.data && res.data.request;
+    if (!request || !request.id) return fail(AR ? "حصلت مشكلة. جرب تبع." : "Something went wrong. Try again.");
+
+    msg.textContent = AR ? "بيرفع…" : "Uploading…";
+    const safe = file.name.replace(/[^\w.\-]/g, "_");
+    const path = `${session.user.id}/cv/${Date.now()}-${safe}`;
+    const up = await db.storage.from("waai-files").upload(path, file, { upsert: false });
+    if (up.error) return fail(up.error.message);
+    const ins = await db.from("waai_files").insert({ request_id: request.id, user_id: session.user.id, path, filename: file.name, size_bytes: file.size });
+    if (ins.error) {
+      // Never leave a file with no record behind.
+      try { await db.storage.from("waai-files").remove([path]); } catch (e) {}
+      return fail(ins.error.message);
+    }
     msg.textContent = AR ? "وصلنا ملفك. رقم الطلب: " + ref : "Got your file. Reference: " + ref;
     const box = $("[data-cv-ref]"); if (box) { box.hidden = false; box.innerHTML = `<div class="ref-box"><div class="ref-code" dir="ltr">${esc(ref)}</div><p class="muted small">${AR ? "تابع الطلب من حسابك أو من صفحة المتابعة." : "Track it from your account or the tracking page."}</p></div>`; }
+    upInput.value = ""; resetTs();
   });
 
   render(); setTimeout(loadSaved, 600);
