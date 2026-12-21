@@ -1,7 +1,6 @@
-// WAAI Cloudflare Turnstile configuration.
-// Paste the two keys from Hassan's own Cloudflare account (Turnstile > Add site > waai).
-// While siteKey is empty the widget stays off and every form works exactly as it does today.
+// WAAI Cloudflare Turnstile (account: Hassan, widget "WAAI", mode Managed)
+// Site key is public. The secret lives in Supabase function secrets as TURNSTILE_SECRET.
 window.WAAI_TURNSTILE = {
-  siteKey: "",          // e.g. "0x4AAAAAAA..."
-  verifyUrl: ""         // Supabase edge function URL that checks the token with the secret key
+  siteKey: "0x4AAAAAAG6WbKhEzPM5mItX",
+  verifyUrl: "https://wsxmyfffltmeasfoczcn.supabase.co/functions/v1/turnstile-verify"
 };
