@@ -293,6 +293,7 @@ if (adminRoot) {
         governorate: f.governorate.value.trim() || null, qualification: f.qualification.value.trim() || null,
         deadline: f.deadline.value || null, age_min: num(f.age_min.value), age_max: num(f.age_max.value),
         source_url: f.source_url.value.trim() || null, description: f.description.value.trim() || null,
+        published_at: f.published_at && f.published_at.value ? f.published_at.value : null,
         published: f.published.checked
       };
       if (!row.title || !row.employer) { msg.textContent = AR ? "اكتب اسم الوظيفة والجهة." : "Job title and employer are required."; return; }
@@ -311,6 +312,7 @@ if (adminRoot) {
       <div class="fee-row" data-fee="${s.id}">
         <span>${AR ? s.label_ar : s.label_en}</span>
         <input class="mini" inputmode="decimal" value="${s.fee_egp ?? ""}" placeholder="${AR ? "تُحدد بعد المراجعة" : "quoted after review"}">
+        <label class="check-line" style="margin:0"><input type="checkbox" ${s.is_from ? "checked" : ""} data-from> ${AR ? "تبدأ من" : "starting from"}</label>
         <button class="btn btn-ghost btn-sm" data-savefee>${AR ? "حفظ" : "Save"}</button>
         <span class="muted small" data-feemsg></span>
       </div>`).join("");
@@ -318,7 +320,8 @@ if (adminRoot) {
       const row = b.closest(".fee-row");
       const val = row.querySelector("input").value.trim();
       const msg = row.querySelector("[data-feemsg]");
-      const { error } = await db.from("waai_services").update({ fee_egp: val === "" ? null : Number(val) }).eq("id", row.dataset.fee);
+      const isFrom = row.querySelector("[data-from]").checked;
+      const { error } = await db.from("waai_services").update({ fee_egp: val === "" ? null : Number(val), is_from: isFrom }).eq("id", row.dataset.fee);
       msg.textContent = error ? error.message : T.saved;
     }));
   }
@@ -372,11 +375,14 @@ if (of2) {
 
   async function refreshFee() {
     const type = of2.querySelector("[data-type-input]").value;
-    const { data } = await db.from("waai_services").select("fee_egp,label_ar,label_en").eq("id", type).maybeSingle();
+    const { data } = await db.from("waai_services").select("fee_egp,is_from,label_ar,label_en").eq("id", type).maybeSingle();
     if (!data) { feeBox.textContent = ""; return; }
     const label = AR ? data.label_ar : data.label_en;
+    const from = data.is_from;
     feeBox.textContent = data.fee_egp
-      ? (AR ? "رسوم " + label + ": " + Number(data.fee_egp).toLocaleString("en-US") + " جنيه، بتتأكد معاك قبل الدفع." : label + " fee: " + Number(data.fee_egp).toLocaleString("en-US") + " EGP, confirmed with you before payment.")
+      ? (AR
+          ? "رسوم " + label + ": " + (from ? "تبدأ من " : "") + Number(data.fee_egp).toLocaleString("en-US") + " جنيه" + (from ? "، والسعر النهائي بيتأكد بعد مراجعة الطلب." : "، بتتأكد معاك قبل الدفع.")
+          : label + " fee: " + (from ? "from " : "") + Number(data.fee_egp).toLocaleString("en-US") + " EGP" + (from ? ", final price confirmed after we review the request." : ", confirmed with you before payment."))
       : (AR ? "رسوم " + label + ": تُحدد بعد مراجعة الطلب، وقبل أي دفع." : label + " fee: quoted after we review the request, before any payment.");
   }
   of2.addEventListener("click", (e) => { if (e.target.closest(".order-chip")) setTimeout(refreshFee, 30); });

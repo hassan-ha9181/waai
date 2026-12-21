@@ -422,3 +422,6 @@ table.adm input.mini{width:88px}
 .fee-row input.mini{width:120px;background:rgba(4,8,18,.7);border:1px solid rgba(255,255,255,.12);color:#eef3ff;border-radius:8px;padding:7px 9px;font-family:inherit}
 .fee-line{color:#f0dcae}
 @media(max-width:880px){.careers-band{grid-template-columns:1fr}}
+.check-line.invalid{color:#ff9c8a}
+.terms-line{align-items:flex-start;font-size:13.5px;line-height:1.7;margin-block:18px 0}
+.terms-line input{margin-block-start:4px}

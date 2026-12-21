@@ -89,6 +89,15 @@
     var copyBtn = document.querySelector("[data-copy]");
 
     var EXTRA = {
+      docs: [
+        { id: "x-docs", label: AR ? "المستندات اللي عندك" : "Documents you have", select: AR ? ["كل المستندات", "بعضها", "مفيش، محتاج مساعدة"] : ["All of them", "Some of them", "None yet"] },
+        { id: "x-target", label: AR ? "الوظيفة أو الجهة المستهدفة" : "Target job or employer", ph: AR ? "مثال: وظيفة فنية في شركة..." : "e.g. technician role at ..." }
+      ],
+      cv: [
+        { id: "x-field", label: AR ? "تخصصك" : "Your field", ph: AR ? "مثال: فني كهرباء" : "e.g. electrical technician" },
+        { id: "x-years", label: AR ? "سنين الخبرة" : "Years of experience", ph: AR ? "مثال: ٣" : "e.g. 3" },
+        { id: "x-has", label: AR ? "عندك CV قديم؟" : "Do you have an old CV?", select: AR ? ["أيوه", "لأ"] : ["Yes", "No"] }
+      ],
       job: [
         { id: "x-job", label: AR ? "الوظيفة وجهة العمل" : "Job and employer", ph: AR ? "مثال: فني صيانة — الشركة" : "e.g. Maintenance technician" },
         { id: "x-link", label: AR ? "رابط إعلان الوظيفة" : "Job post link", ph: "https://" },
@@ -181,6 +190,9 @@
       badAny = bad(phone, !phoneOk(phone.value)) || badAny;
       badAny = bad(email, !!(email.value || "").trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) || badAny;
       badAny = bad(details, (details.value || "").trim().length < 10) || badAny;
+      var termsEl = orderForm.querySelector("[name=terms]");
+      if (termsEl && !termsEl.checked) { termsEl.closest(".check-line").classList.add("invalid"); badAny = true; }
+      else if (termsEl) { termsEl.closest(".check-line").classList.remove("invalid"); }
       if (badAny) {
         var first = orderForm.querySelector(".field.invalid");
         if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
