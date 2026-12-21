@@ -14,7 +14,21 @@ if (cfg.siteKey) {
       const id = window.turnstile.render(box, { sitekey: cfg.siteKey, theme: "dark", language: "ar" });
       f.addEventListener("submit", (ev) => {
         const token = window.turnstile.getResponse(id);
-        if (!token) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+        if (!token) {
+          ev.preventDefault(); ev.stopImmediatePropagation();
+          const note = f.querySelector("[data-ts-note]") || (() => {
+            const n = document.createElement("p");
+            n.setAttribute("data-ts-note", "");
+            n.className = "notice-line bad";
+            n.style.margin = "8px 0";
+            f.prepend(n);
+            return n;
+          })();
+          note.textContent = document.documentElement.lang === "en"
+            ? "The security check has not finished yet. Wait a moment and send again, or message us on WhatsApp: 01015431627."
+            : "فحص الأمان لسه ماخلصش. استنى لحظة وجرب تبع تاني، أو كلمنا على واتساب: 01015431627.";
+          return;
+        }
         if (cfg.verifyUrl) {
           ev.preventDefault();
           fetch(cfg.verifyUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) })
