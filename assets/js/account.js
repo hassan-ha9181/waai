@@ -593,7 +593,7 @@ async function renderClients(data) {
 
 const adminRoot2 = $("[data-admin]");
 if (adminRoot2) {
-  setTimeout(() => { loadAdminTickets(); loadAdminContacts(); loadAdminLog(); }, 600);
+  setTimeout(() => { loadAdminTickets(); loadAdminContacts(); loadAdminNotifLog(); loadAdminLog(); }, 600);
   const csvBtn = $("[data-export-csv]");
   if (csvBtn) csvBtn.addEventListener("click", async () => {
     const { data } = await db.from("waai_requests").select("*").order("created_at", { ascending: false });
@@ -615,7 +615,7 @@ async function loadAdminContacts() {
   const { data, error } = await q;
   if (error) { box.innerHTML = '<p class="notice-line bad">' + esc(error.message) + "</p>"; return; }
   const stLabel = { new: AR ? "جديد" : "New", follow_up: AR ? "تحت المتابعة" : "Under follow-up", answered: AR ? "تم الرد" : "Answered", closed: AR ? "مقفول" : "Closed" };
-  const ntLabel = { queued: AR ? "في الانتظار" : "Queued", sent: AR ? "اتبعت لمزوّد الإيميل" : "Accepted by the email provider", delivered: AR ? "اتسلّم" : "Delivered", failed: AR ? "فشل" : "Failed" };
+  const ntLabel = { queued: AR ? "في الانتظار" : "Queued", sent: AR ? "اتبعت (مزوّد الإيميل قبلها)" : "Sent (accepted by provider)", delivered: AR ? "اتسلّم" : "Delivered", bounced: AR ? "مرتجع" : "Bounced", failed: AR ? "فشل" : "Failed", delayed: AR ? "متأخر" : "Delayed" };
   if (!data || !data.length) {
     box.innerHTML = '<div class="empty-state"><strong>' + (AR ? "مفيش رسائل في القسم ده." : "No messages in this view.") + "</strong><p>" + (AR ? "أي رسالة تواصل جديدة بتظهر هنا أول ما تتبعت، والإشعار بيتبعت على إيميل الإدارة." : "Any new contact message appears here as soon as it is sent, and the admin email notification goes out with it.") + "</p></div>";
     return;
@@ -695,6 +695,19 @@ async function loadAdminThread(id) {
   const { data } = await db.from("waai_ticket_messages").select("*").eq("ticket_id", id).order("created_at");
   box.innerHTML = '<div class="msgs">' + (data || []).map((m) => `<div class="msg ${m.author}"><span class="msg-who">${m.author === "admin" ? (AR ? "الإدارة" : "Office") : (AR ? "العميل" : "Client")}</span><p>${esc(m.body)}</p><span class="muted small">${fmtTs(m.created_at)}</span></div>`).join("") + "</div>";
 }
+async function loadAdminNotifLog() {
+  const box = $("[data-admin-notiflog]"); if (!box) return;
+  const { data, error } = await db.from("waai_notification_events").select("*").order("created_at", { ascending: false }).limit(30);
+  if (error) { box.innerHTML = '<p class="notice-line bad">' + esc(error.message) + "</p>"; return; }
+  const st = { sent: AR ? "اتبعت" : "Sent", delivered: AR ? "اتسلّم" : "Delivered", bounced: AR ? "مرتجع" : "Bounced", failed: AR ? "فشل" : "Failed", delayed: AR ? "متأخر" : "Delayed" };
+  if (!data || !data.length) {
+    box.innerHTML = '<div class="empty-state"><strong>' + (AR ? "مفيش أحداث إشعار لسه." : "No notification events yet.") + "</strong><p>" + (AR ? "لما مزوّد الإيميل يبلّغ بحالة التسليم، بتتسجل هنا تلقائيًا." : "When the email provider reports a delivery state, it is recorded here automatically.") + "</p></div>";
+    return;
+  }
+  box.innerHTML = '<div class="table-wrap"><table class="adm"><thead><tr><th>' + (AR ? "الوقت" : "Time") + "</th><th>" + (AR ? "الرقم المرجعي" : "Reference") + "</th><th>" + (AR ? "النوع" : "Type") + "</th><th>" + (AR ? "الحالة" : "State") + "</th><th>" + (AR ? "الحدث" : "Event") + "</th></tr></thead><tbody>" +
+    data.map((e) => "<tr><td class=\"muted small\">" + fmtTs(e.created_at) + "</td><td dir=\"ltr\">" + esc(e.ref || "—") + "</td><td>" + (e.kind === "contact" ? (AR ? "رسالة تواصل" : "Contact message") : e.kind === "request" ? (AR ? "طلب" : "Request") : "—") + "</td><td>" + (st[e.state] || esc(e.state)) + "</td><td class=\"muted small\" dir=\"ltr\">" + esc(e.event) + "</td></tr>").join("") + "</tbody></table></div>";
+}
+
 async function loadAdminLog() {
   const box = $("[data-log]"); if (!box) return;
   const { data } = await db.from("waai_admin_log").select("*").order("created_at", { ascending: false }).limit(30);
