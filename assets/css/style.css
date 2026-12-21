@@ -530,3 +530,12 @@ table.adm input.mini{width:88px}
 .mfa-row{display:flex;gap:8px;margin-block-start:12px}
 .mfa-row input{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 12px;color:#eef3fb;font:inherit;letter-spacing:.2em;text-align:center}
 .mfa-codes{background:#0b1428;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:14px;color:#e0b256;font-size:14px;line-height:1.9;direction:ltr;text-align:left;white-space:pre}
+
+/* assistant: never render an open panel, keep it clear of forms on phones */
+.assist-panel[hidden]{display:none!important}
+@media(max-width:520px){
+  .assist{inset-inline-end:12px;bottom:12px}
+  .assist-btn{padding:10px 14px;font-size:13px}
+  .assist-panel{bottom:54px;width:calc(100vw - 24px);max-height:60vh}
+  .assist-log{max-height:34vh}
+}
