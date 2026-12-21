@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hassan-ha9181.github.io/waai/sitemap.xml
