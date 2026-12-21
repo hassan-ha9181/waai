@@ -46,9 +46,11 @@ if (admin) {
       gate.querySelector("[data-mfa-start]").addEventListener("click", async () => {
         const { data, error } = await db.auth.mfa.enroll({ factorType: "totp", friendlyName: "WAAI admin" });
         if (error) { gate.querySelector("[data-mfa-enroll]").innerHTML = `<p class="notice-line bad">${esc(error.message)}</p>`; return; }
-        const qr = data.totp.qr_code.startsWith("data:") ? data.totp.qr_code : "data:image/svg+xml;utf8," + encodeURIComponent(data.totp.qr_code);
+        const raw = data.totp.qr_code || "";
+        const isSvg = raw.trim().startsWith("<svg");
+        const qrMarkup = isSvg ? raw : `<img src="${raw}" alt="QR" width="190" height="190">`;
         gate.querySelector("[data-mfa-enroll]").innerHTML = `
-          <img class="mfa-qr" src="${qr}" alt="QR">
+          <div class="mfa-qr">${qrMarkup}</div>
           <p class="muted small">${AR ? "أو اكتب المفتاح يدوي:" : "Or enter the key manually:"} <code dir="ltr">${esc(data.totp.secret)}</code></p>
           <div class="mfa-row"><input data-mfa-code inputmode="numeric" maxlength="6" placeholder="123456" dir="ltr"><button class="btn btn-gold btn-sm" type="button" data-mfa-verify>${AR ? "تأكيد" : "Verify"}</button></div>
           <p class="muted small" data-mfa-msg></p>`;

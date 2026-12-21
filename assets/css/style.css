@@ -539,3 +539,5 @@ table.adm input.mini{width:88px}
   .assist-panel{bottom:54px;width:calc(100vw - 24px);max-height:60vh}
   .assist-log{max-height:34vh}
 }
+.mfa-qr{background:#fff;padding:10px;border-radius:12px;width:210px;height:210px;display:grid;place-items:center;margin-block:12px}
+.mfa-qr svg,.mfa-qr img{width:190px;height:190px;display:block}
