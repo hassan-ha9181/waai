@@ -89,7 +89,7 @@ if (loginForm) {
     loginForm.querySelector("button").disabled = false;
     try {
       await db.rpc("waai_log_login", { p_email: emailIn, p_outcome: error ? "failure" : "success", p_reason: error ? String(error.message || "").slice(0, 100) : null, p_agent: navigator.userAgent });
-    } catch (_) { /* never block sign-in on the audit log */ }
+    } catch (err) { window.__waaiLoginLogError = String(err && (err.message || err)); /* never block sign-in on the audit log */ }
     if (error) { flash(msg, T.wrong, "bad"); return; }
     const next = new URLSearchParams(location.search).get("next");
     location.href = next === "admin" ? "../admin/" : "../dashboard/";
