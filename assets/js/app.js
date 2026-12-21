@@ -246,7 +246,34 @@
       badAny = bad2(msg, (msg.value || "").trim().length < 5) || badAny;
       if (badAny) return;
       var text = [T.msg, T.name + ": " + name.value.trim(), T.phone + ": " + phone.value.trim(), "", msg.value.trim()].join("\n");
-      window.open("https://wa.me/201015431627?text=" + encodeURIComponent(text), "_blank", "noopener");
+      var wa = "https://wa.me/201015431627?text=" + encodeURIComponent(text);
+      var box = document.querySelector("[data-contact-result]");
+      if (!box) {
+        box = document.createElement("div");
+        box.className = "ref-box";
+        box.setAttribute("data-contact-result", "");
+        box.innerHTML = '<p style="font-size:14px;color:#c8d2e4;margin:0 0 12px"></p>' +
+          '<div class="form-actions" style="margin:0 0 10px"><a class="btn btn-gold" data-contact-wa target="_blank" rel="noopener"></a>' +
+          '<button class="btn btn-ghost" type="button" data-contact-copy></button></div>' +
+          '<p style="font-size:14px;color:#c8d2e4;margin:0" data-contact-num></p>';
+        cf.parentNode.insertBefore(box, cf.nextSibling);
+      }
+      var link = box.querySelector("[data-contact-wa]");
+      link.href = wa;
+      link.textContent = AR ? "افتح واتساب وابعت الرسالة" : "Open WhatsApp and send";
+      box.querySelector("p").textContent = AR
+        ? "تم التحقق منك. اضغط الزر ده عشان تفتح واتساب والرسالة جاهزة — لو مافتحش، انسخ الرقم اللي تحت وابعتلنا بنفسك."
+        : "Verified. Tap the button to open WhatsApp with your message ready. If it does not open, copy the number below and message us yourself.";
+      box.querySelector("[data-contact-num]").innerHTML = (AR ? "الرقم: " : "Number: ") + '<bdi dir="ltr" style="color:#e0b256;font-weight:700">01015431627</bdi>';
+      var copy2 = box.querySelector("[data-contact-copy]");
+      copy2.textContent = AR ? "انسخ الرقم" : "Copy the number";
+      copy2.onclick = function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText("201015431627").then(function () { copy2.textContent = AR ? "اتنسخ" : "Copied"; }, function () { window.prompt("", "01015431627"); });
+        } else { window.prompt("", "01015431627"); }
+      };
+      box.classList.add("show");
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   }
 
