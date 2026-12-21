@@ -73,8 +73,9 @@ if (admin) {
         const a = crypto.getRandomValues(new Uint8Array(5));
         return [...a].map((x) => x.toString(16).padStart(2, "0")).join("").toUpperCase().match(/.{1,4}/g).join("-");
       });
-      const rows = await Promise.all(codes.map(async (c) => ({ user_id: uid, code_hash: await sha256(c) })));
-      await db.from("waai_recovery_codes").insert(rows);
+      const hashes = await Promise.all(codes.map((c) => sha256(c)));
+      const issued = await db.rpc("waai_issue_recovery_codes", { p_hashes: hashes });
+      if (issued.error) { gate.innerHTML = `<div class="mfa-card"><p class="notice-line bad">${esc(issued.error.message)}</p></div>`; return; }
       gate.innerHTML = `<div class="mfa-card"><h2>${AR ? "احفظ أكواد الاسترجاع" : "Save your recovery codes"}</h2>
         <p class="muted small">${AR ? "كل كود بيستخدم مرة واحدة. احفظهم في مكان آمن بره الموقع — مش هيتعرضوا تاني." : "Each code works once. Keep them somewhere safe — they will not be shown again."}</p>
         <pre class="mfa-codes">${codes.join("\n")}</pre>
@@ -82,11 +83,30 @@ if (admin) {
       gate.querySelector("[data-mfa-done]").addEventListener("click", () => location.reload());
     }
 
+    function recoveryScreen() {
+      showGate(`<div class="mfa-card"><h2>${AR ? "كود استرجاع" : "Recovery code"}</h2>
+        <p class="muted small">${AR ? "اكتب واحد من أكواد الاسترجاع اللي حفظتها. الكود بيشتغل مرة واحدة، وبعده هتفعّل تطبيق مصادقة جديد." : "Enter one of the recovery codes you saved. It works once, then you set up a new authenticator."}</p>
+        <div class="mfa-row"><input data-mfa-recovery placeholder="XXXX-XXXX-XX" dir="ltr" autocomplete="off"><button class="btn btn-gold btn-sm" type="button" data-mfa-recovery-go>${AR ? "تأكيد" : "Confirm"}</button></div>
+        <p class="muted small" data-mfa-msg></p></div>`);
+      gate.querySelector("[data-mfa-recovery-go]").addEventListener("click", async () => {
+        const msg = gate.querySelector("[data-mfa-msg]");
+        msg.textContent = AR ? "بنتحقق..." : "Checking...";
+        const { error } = await db.rpc("waai_recovery_consume", { p_code: gate.querySelector("[data-mfa-recovery]").value });
+        if (error) { msg.textContent = AR ? "الكود غلط أو مستخدم قبل كده." : "Wrong or already used code."; return; }
+        await db.auth.signOut();
+        showGate(`<div class="mfa-card"><h2>${AR ? "تم التحقق" : "Verified"}</h2>
+          <p class="muted small">${AR ? "اتأكدنا إنك صاحب الحساب، والمصادقة القديمة اتشالت. سجّل دخول تاني وابدأ تفعيل تطبيق جديد." : "You are verified and the old authenticator was removed. Sign in again and set up a new authenticator."}</p>
+          <a class="btn btn-gold btn-sm" href="/waai/login/">${AR ? "تسجيل الدخول" : "Sign in"}</a></div>`);
+      });
+    }
+
     function challenge(factorId) {
       showGate(`<div class="mfa-card"><h2>${AR ? "كود التحقق" : "Verification code"}</h2>
         <p class="muted small">${AR ? "افتح تطبيق المصادقة واكتب الكود الحالي." : "Open your authenticator app and enter the current code."}</p>
         <div class="mfa-row"><input data-mfa-code inputmode="numeric" maxlength="6" placeholder="123456" dir="ltr"><button class="btn btn-gold btn-sm" type="button" data-mfa-verify>${AR ? "دخول" : "Verify"}</button></div>
-        <p class="muted small" data-mfa-msg></p></div>`);
+        <p class="muted small" data-mfa-msg></p>
+        <p class="muted small"><a href="#" data-mfa-lost>${AR ? "ضيّعت التطبيق؟ استخدم كود استرجاع" : "Lost the app? Use a recovery code"}</a></p></div>`);
+      gate.querySelector("[data-mfa-lost]").addEventListener("click", (ev) => { ev.preventDefault(); recoveryScreen(); });
       gate.querySelector("[data-mfa-verify]").addEventListener("click", async () => {
         const code = gate.querySelector("[data-mfa-code]").value.trim();
         const msg = gate.querySelector("[data-mfa-msg]");

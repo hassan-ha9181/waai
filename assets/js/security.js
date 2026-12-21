@@ -12,18 +12,5 @@ window.addEventListener("unhandledrejection", (e) => {
   db.rpc("waai_log_error", { p_page: page, p_message: scrub(e && e.reason && (e.reason.message || e.reason)), p_source: "promise" });
 });
 
-// login audit: watch the sign-in form on the login page
-const form = null; // login audit is wired in account.js where the sign-in call happens
-if (form) {
-  const emailInput = form.querySelector("input[type=email], [name=email]");
-  form.addEventListener("submit", async () => {
-    const email = emailInput ? emailInput.value.trim() : "";
-    const before = await db.auth.getSession();
-    setTimeout(async () => {
-      const after = await db.auth.getSession();
-      const ok = !!(after.data.session && (!before.data.session || after.data.session.access_token !== before.data.session.access_token));
-      db.rpc("waai_log_login", { p_email: email, p_outcome: ok ? "success" : "failure", p_reason: ok ? null : "sign-in rejected", p_agent: navigator.userAgent });
-    }, 2500);
-  });
-}
+// login audit is wired in account.js next to the sign-in call (email is hashed, never stored)
 export {};

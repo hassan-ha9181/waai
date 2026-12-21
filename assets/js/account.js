@@ -689,7 +689,7 @@ async function loadQuote(reqId) {
 const secRoot = $("[data-admin]");
 if (secRoot) {
   setTimeout(async () => {
-    const lb = $("[data-login-log]"), eb = $("[data-error-log]");
+    const lb = $("[data-login-log]"), eb = $("[data-error-log]"), ab = $("[data-security-alerts]");
     if (lb) {
       const { data } = await db.from("waai_login_events").select("*").order("created_at", { ascending: false }).limit(20);
       lb.innerHTML = (data || []).length
@@ -703,6 +703,13 @@ if (secRoot) {
         ? '<div class="table-wrap"><table class="adm"><thead><tr><th>' + (AR ? "الوقت" : "Time") + '</th><th>' + (AR ? "الصفحة" : "Page") + '</th><th>' + (AR ? "الخطأ" : "Error") + '</th></tr></thead><tbody>' +
           data.map((e2) => `<tr><td class="muted small">${fmtTs(e2.created_at)}</td><td dir="ltr" class="muted small">${esc(e2.page || "")}</td><td class="muted small">${esc(e2.message || "")}</td></tr>`).join("") + '</tbody></table></div>'
         : '<p class="muted small">' + (AR ? "مفيش أخطاء مسجلة." : "No errors logged.") + "</p>";
+    }
+    if (ab) {
+      const { data } = await db.from("waai_security_alerts").select("*").order("created_at", { ascending: false }).limit(15);
+      ab.innerHTML = '<h3 class="adm-h">' + (AR ? "تنبيهات أمنية" : "Security alerts") + '</h3>' + ((data || []).length
+        ? '<div class="table-wrap"><table class="adm"><thead><tr><th>' + (AR ? "الوقت" : "Time") + '</th><th>' + (AR ? "النوع" : "Type") + '</th><th>' + (AR ? "التفاصيل" : "Detail") + '</th></tr></thead><tbody>' +
+          data.map((a) => `<tr><td class="muted small">${fmtTs(a.created_at)}</td><td dir="ltr" class="small">${esc(a.kind || "")}</td><td dir="ltr" class="muted small">${esc(a.detail || "")}</td></tr>`).join("") + '</tbody></table></div>'
+        : '<p class="muted small">' + (AR ? "مفيش تنبيهات." : "No alerts.") + "</p>");
     }
   }, 1600);
 }
