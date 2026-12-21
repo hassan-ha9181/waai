@@ -177,7 +177,7 @@ if (admin) {
   (async () => {
     const p = await profile();
     if (!p) { location.href = "../login/?next=admin"; return; }
-    if (p.profile?.role !== "admin") { admin.innerHTML = '<p class="muted">' + T.adminOnly + "</p>"; return; }
+    if (!["admin", "owner"].includes(p.profile?.role)) { admin.innerHTML = '<p class="muted">' + T.adminOnly + "</p>"; return; }
     $("[data-admin-body]").hidden = false;
     $("[data-who]").textContent = p.profile.full_name || p.session.user.email;
     await load();
