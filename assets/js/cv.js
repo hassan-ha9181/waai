@@ -111,6 +111,8 @@ if (root) {
     if (!session) return fail(AR ? "سجّل دخول عشان تبعت ملفك وتاخد رقم مرجعي." : "Sign in to send your file and get a reference.");
     if (!["application/pdf", "image/jpeg", "image/png"].includes(file.type)) return fail(AR ? "الملف لازم يكون PDF أو صورة JPG/PNG." : "The file must be PDF, JPG or PNG.");
     if (file.size > 5 * 1024 * 1024) return fail(AR ? "حجم الملف أكبر من ٥ ميجا." : "The file is larger than 5 MB.");
+    if (!form.name.value.trim()) return fail(AR ? "اكتب اسمك في النموذج الأول، وبعدين ارفع الملف." : "Fill in your name in the form first, then upload.");
+    if (!/^01[0125][0-9]{8}$/.test((form.phone.value || "").replace(/[\s-]/g, ""))) return fail(AR ? "اكتب رقم موبايل مصري صحيح في النموذج الأول، وبعدين ارفع الملف." : "Add a valid Egyptian mobile number in the form first, then upload.");
 
     msg.textContent = AR ? "بنتحقق…" : "Verifying…";
     const ref = "WAAI-" + new Date().toISOString().slice(2, 10).replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
