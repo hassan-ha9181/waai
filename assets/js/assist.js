@@ -25,7 +25,7 @@ const btn = wrap.querySelector(".assist-btn"), panel = wrap.querySelector(".assi
 const CLOSED_KEY = "waai-assist-closed";
 const isClosed = () => { try { return sessionStorage.getItem(CLOSED_KEY) === "1"; } catch (e) { return false; } };
 const setClosed = (v) => { try { v ? sessionStorage.setItem(CLOSED_KEY, "1") : sessionStorage.removeItem(CLOSED_KEY); } catch (e) {} };
-const setOpen = (open) => { panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+const setOpen = (open) => { panel.hidden = !open; panel.style.display = open ? "" : "none"; btn.setAttribute("aria-expanded", String(open)); };
 setOpen(false); // never auto-open
 btn.addEventListener("click", () => { const open = panel.hidden; if (open) setClosed(false); setOpen(open); });
 wrap.querySelector(".assist-x").addEventListener("click", () => { setOpen(false); setClosed(true); });
