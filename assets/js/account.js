@@ -25,8 +25,8 @@ const T = {
   upload: AR ? "ارفع ملف" : "Upload a file",
   uploaded: AR ? "الملف اترفع" : "File uploaded",
   statuses: AR
-    ? { new: "جديد", quoted: "اتسعّر", in_progress: "قيد التنفيذ", review: "مراجعة", delivered: "اتسلّم", closed: "مقفول", cancelled: "ملغي" }
-    : { new: "New", quoted: "Quoted", in_progress: "In progress", review: "In review", delivered: "Delivered", closed: "Closed", cancelled: "Cancelled" },
+    ? { new: "جديد", review: "قيد المراجعة", in_progress: "جاري التنفيذ", needs_info: "يحتاج استكمال بيانات", completed: "مكتمل", delivered: "اتسلّم", closed: "مقفول", cancelled: "ملغي" }
+    : { new: "New", review: "In review", in_progress: "In progress", needs_info: "Needs information", completed: "Completed", delivered: "Delivered", closed: "Closed", cancelled: "Cancelled" },
   services: AR
     ? { job: "تقديم على وظيفة", website: "موقع", app: "تطبيق", ad: "إعلان", video: "فيديو", research: "بحث أو تقرير", image: "صورة أو بوستر" }
     : { job: "Job application", website: "Website", app: "App", ad: "Ad", video: "Video", research: "Research", image: "Image" }
@@ -243,5 +243,151 @@ if (orderForm) {
     const { error } = await db.from("waai_requests").insert(payload);
     note.textContent = error ? (AR ? "الطلب ما اتسجلش في النظام: " : "Could not save the request: ") + error.message
                              : (AR ? "الطلب اتسجل في النظام." : "Request saved in the system.");
+  }
+}
+
+
+/* ================= admin: jobs, fees, export, notifications ================= */
+const adminRoot = document.querySelector("[data-admin]");
+if (adminRoot) {
+  const jobsBox = document.querySelector("[data-admin-jobs]");
+  const feesBox = document.querySelector("[data-admin-fees]");
+  const jobForm = document.querySelector("[data-job-form]");
+
+  async function loadJobs() {
+    if (!jobsBox) return;
+    const { data, error } = await db.from("waai_jobs").select("*").order("created_at", { ascending: false });
+    if (error) { jobsBox.innerHTML = '<p class="muted">' + error.message + "</p>"; return; }
+    if (!data.length) { jobsBox.innerHTML = '<p class="muted">' + (AR ? "مفيش وظائف مضافة." : "No jobs added yet.") + "</p>"; return; }
+    jobsBox.innerHTML = data.map((j) => `
+      <div class="job-row" data-job="${j.id}">
+        <div>
+          <strong>${j.title}</strong>
+          <span class="muted small"> · ${j.employer} · ${j.sector === "government" ? (AR ? "حكومي" : "Government") : (AR ? "خاص" : "Private")}${j.deadline ? " · " + String(j.deadline).slice(0, 10) : ""}</span>
+          ${j.published ? "" : '<span class="pill">' + (AR ? "مخفية" : "Hidden") + "</span>"}
+        </div>
+        <div class="job-row-actions">
+          <button class="btn btn-ghost btn-sm" data-toggle="${j.id}" data-pub="${j.published}">${j.published ? (AR ? "إخفاء" : "Hide") : (AR ? "نشر" : "Publish")}</button>
+          <button class="btn btn-ghost btn-sm" data-del="${j.id}">${AR ? "حذف" : "Delete"}</button>
+        </div>
+      </div>`).join("");
+    jobsBox.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm(AR ? "تحذف الوظيفة دي؟" : "Delete this job?")) return;
+      await db.from("waai_jobs").delete().eq("id", b.dataset.del);
+      loadJobs();
+    }));
+    jobsBox.querySelectorAll("[data-toggle]").forEach((b) => b.addEventListener("click", async () => {
+      await db.from("waai_jobs").update({ published: b.dataset.pub !== "true" }).eq("id", b.dataset.toggle);
+      loadJobs();
+    }));
+  }
+
+  if (jobForm) {
+    jobForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = jobForm;
+      const msg = document.querySelector("[data-job-msg]");
+      const num = (v) => (v && v.trim() ? Number(v) : null);
+      const row = {
+        title: f.title.value.trim(), employer: f.employer.value.trim(), sector: f.sector.value,
+        governorate: f.governorate.value.trim() || null, qualification: f.qualification.value.trim() || null,
+        deadline: f.deadline.value || null, age_min: num(f.age_min.value), age_max: num(f.age_max.value),
+        source_url: f.source_url.value.trim() || null, description: f.description.value.trim() || null,
+        published: f.published.checked
+      };
+      if (!row.title || !row.employer) { msg.textContent = AR ? "اكتب اسم الوظيفة والجهة." : "Job title and employer are required."; return; }
+      msg.textContent = T.saving;
+      const { error } = await db.from("waai_jobs").insert(row);
+      msg.textContent = error ? error.message : T.saved;
+      if (!error) { f.reset(); f.published.checked = true; loadJobs(); }
+    });
+  }
+
+  async function loadFees() {
+    if (!feesBox) return;
+    const { data, error } = await db.from("waai_services").select("*").order("sort");
+    if (error) { feesBox.innerHTML = '<p class="muted">' + error.message + "</p>"; return; }
+    feesBox.innerHTML = data.map((s) => `
+      <div class="fee-row" data-fee="${s.id}">
+        <span>${AR ? s.label_ar : s.label_en}</span>
+        <input class="mini" inputmode="decimal" value="${s.fee_egp ?? ""}" placeholder="${AR ? "تُحدد بعد المراجعة" : "quoted after review"}">
+        <button class="btn btn-ghost btn-sm" data-savefee>${AR ? "حفظ" : "Save"}</button>
+        <span class="muted small" data-feemsg></span>
+      </div>`).join("");
+    feesBox.querySelectorAll("[data-savefee]").forEach((b) => b.addEventListener("click", async () => {
+      const row = b.closest(".fee-row");
+      const val = row.querySelector("input").value.trim();
+      const msg = row.querySelector("[data-feemsg]");
+      const { error } = await db.from("waai_services").update({ fee_egp: val === "" ? null : Number(val) }).eq("id", row.dataset.fee);
+      msg.textContent = error ? error.message : T.saved;
+    }));
+  }
+
+  const exportBtn = document.querySelector("[data-export]");
+  if (exportBtn) exportBtn.addEventListener("click", async () => {
+    exportBtn.disabled = true;
+    const { data, error } = await db.from("waai_requests").select("*").order("created_at", { ascending: false });
+    exportBtn.disabled = false;
+    if (error) { alert(error.message); return; }
+    const rows = data.map((r) => ({
+      "الرقم المرجعي": r.ref, "الخدمة": T.services[r.service] || r.service, "الاسم": r.name,
+      "الموبايل": r.phone, "الإيميل": r.email || "", "التفاصيل": r.details,
+      "الميعاد": r.timeline || "", "الميزانية": r.budget || "", "الحالة": T.statuses[r.status] || r.status,
+      "السعر": r.price ?? "", "تاريخ الطلب": new Date(r.created_at).toISOString().slice(0, 10)
+    }));
+    const stamp = new Date().toISOString().slice(0, 10);
+    try {
+      const XLSX = await import("https://esm.sh/xlsx@0.18.5");
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "requests");
+      XLSX.writeFile(wb, "waai-requests-" + stamp + ".xlsx");
+    } catch (err) {
+      const head = Object.keys(rows[0] || { "الرقم المرجعي": "" });
+      const csv = "\uFEFF" + [head.join(",")].concat(rows.map((r) => head.map((h) => '"' + String(r[h] ?? "").replace(/"/g, '""') + '"').join(","))).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      a.download = "waai-requests-" + stamp + ".csv";
+      a.click();
+    }
+  });
+
+  const note = document.querySelector("[data-new-note]");
+  const showNew = async () => {
+    if (!note) return;
+    const { count } = await db.from("waai_requests").select("id", { count: "exact", head: true }).eq("status", "new");
+    note.textContent = count ? (AR ? "فيه " + count + " طلب جديد محتاج مراجعة." : count + " new requests need review.") : (AR ? "مفيش طلبات جديدة." : "No new requests.");
+    note.style.color = count ? "#fbeec2" : "";
+  };
+  loadJobs(); loadFees(); showNew();
+}
+
+/* ================= order page: fee + job prefill ================= */
+const of2 = document.querySelector("[data-order-form]");
+if (of2) {
+  const feeBox = document.createElement("p");
+  feeBox.className = "fee-line muted small";
+  feeBox.style.margin = "14px 0 0";
+  of2.appendChild(feeBox);
+
+  async function refreshFee() {
+    const type = of2.querySelector("[data-type-input]").value;
+    const { data } = await db.from("waai_services").select("fee_egp,label_ar,label_en").eq("id", type).maybeSingle();
+    if (!data) { feeBox.textContent = ""; return; }
+    const label = AR ? data.label_ar : data.label_en;
+    feeBox.textContent = data.fee_egp
+      ? (AR ? "رسوم " + label + ": " + Number(data.fee_egp).toLocaleString("en-US") + " جنيه، بتتأكد معاك قبل الدفع." : label + " fee: " + Number(data.fee_egp).toLocaleString("en-US") + " EGP, confirmed with you before payment.")
+      : (AR ? "رسوم " + label + ": تُحدد بعد مراجعة الطلب، وقبل أي دفع." : label + " fee: quoted after we review the request, before any payment.");
+  }
+  of2.addEventListener("click", (e) => { if (e.target.closest(".order-chip")) setTimeout(refreshFee, 30); });
+  refreshFee();
+
+  const qp = new URLSearchParams(location.search);
+  const job = qp.get("job"), emp = qp.get("employer");
+  if (job) {
+    setTimeout(() => {
+      const field = document.querySelector("#x-job");
+      if (field && !field.value) field.value = job + (emp ? " — " + emp : "");
+    }, 120);
   }
 }
