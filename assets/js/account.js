@@ -224,12 +224,39 @@ if (admin) {
           <button class="btn btn-ghost btn-sm" data-quote="${r.id}">${AR ? "عرض سعر" : "Quote"}</button></td>
       </tr>`).join("");
     $$("[data-save]").forEach((b) => b.addEventListener("click", () => save(b.closest("tr"))));
-    $$("[data-quote]").forEach((b) => b.addEventListener("click", async () => {
-      const amount = prompt(AR ? "قيمة عرض السعر بالجنيه:" : "Quote amount in EGP:");
-      if (!amount || isNaN(Number(amount))) return;
-      const covers = prompt(AR ? "العرض بيشمل إيه؟" : "What does the quote cover?") || "";
-      const { error } = await db.from("waai_quotes").insert({ request_id: b.dataset.quote, amount: Number(amount), covers, note: null, created_by: null });
-      alert(error ? error.message : (AR ? "العرض اتبعت للعميل وبيظهر في حسابه." : "Quote sent; it shows in the client account."));
+    $$("[data-quote]").forEach((b) => b.addEventListener("click", () => {
+      const tr = b.closest("tr");
+      if (tr.nextElementSibling && tr.nextElementSibling.hasAttribute("data-quote-row")) {
+        tr.nextElementSibling.remove();
+        return;
+      }
+      const row = document.createElement("tr");
+      row.setAttribute("data-quote-row", "");
+      row.innerHTML = `<td colspan="6" style="background:rgba(224,178,86,.06)">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <input data-q-amount class="mini" inputmode="decimal" placeholder="${AR ? "المبلغ بالجنيه" : "Amount EGP"}" style="max-width:120px">
+          <input data-q-covers class="mini" placeholder="${AR ? "العرض بيشمل إيه؟ (اختياري)" : "What it covers (optional)"}" style="flex:1;min-width:180px">
+          <button class="btn btn-gold btn-sm" data-q-send type="button">${AR ? "إرسال العرض" : "Send quote"}</button>
+          <button class="btn btn-ghost btn-sm" data-q-cancel type="button">${AR ? "إلغاء" : "Cancel"}</button>
+          <span class="muted small" data-q-msg></span>
+        </div></td>`;
+      tr.after(row);
+      const msg = row.querySelector("[data-q-msg]");
+      row.querySelector("[data-q-cancel]").addEventListener("click", () => row.remove());
+      row.querySelector("[data-q-send]").addEventListener("click", async () => {
+        const amount = row.querySelector("[data-q-amount]").value.trim();
+        if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
+          msg.className = "notice-line bad"; msg.textContent = AR ? "اكتب مبلغ صحيح." : "Enter a valid amount."; return;
+        }
+        const covers = row.querySelector("[data-q-covers]").value.trim();
+        const btn = row.querySelector("[data-q-send]");
+        btn.disabled = true; msg.className = "muted small"; msg.textContent = T.saving;
+        const { error } = await db.from("waai_quotes").insert({ request_id: b.dataset.quote, amount: Number(amount), covers, note: null, created_by: null });
+        btn.disabled = false;
+        if (error) { msg.className = "notice-line bad"; msg.textContent = error.message; return; }
+        msg.className = "notice-line ok"; msg.textContent = AR ? "العرض اتبعت وبيظهر في حساب العميل." : "Quote sent; it shows in the client account.";
+        row.querySelector("[data-q-amount]").value = ""; row.querySelector("[data-q-covers]").value = "";
+      });
     }));
   }
 
@@ -588,10 +615,18 @@ async function loadAdminTickets() {
   data.forEach((t) => loadAdminThread(t.id));
   $$("[data-areply]").forEach((f) => f.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const id = f.dataset.areply; const body = f.body.value.trim(); if (!body) return;
+    const id = f.dataset.areply;
+    let note = f.querySelector("[data-reply-msg]");
+    if (!note) { note = document.createElement("span"); note.setAttribute("data-reply-msg", ""); note.className = "muted small"; f.appendChild(note); }
+    const body = f.body.value.trim();
+    if (!body) { note.className = "notice-line bad"; note.textContent = AR ? "اكتب الرد الأول." : "Write the reply first."; return; }
     const { data: s } = await db.auth.getSession();
-    await db.from("waai_ticket_messages").insert({ ticket_id: id, author: "admin", author_id: s.session.user.id, body });
-    await db.from("waai_tickets").update({ status: "answered" }).eq("id", id);
+    note.className = "muted small"; note.textContent = T.saving;
+    const ins = await db.from("waai_ticket_messages").insert({ ticket_id: id, author: "admin", author_id: s.session.user.id, body });
+    if (ins.error) { note.className = "notice-line bad"; note.textContent = ins.error.message; return; }
+    const up = await db.from("waai_tickets").update({ status: "answered" }).eq("id", id);
+    if (up.error) { note.className = "notice-line bad"; note.textContent = up.error.message; return; }
+    note.className = "notice-line ok"; note.textContent = AR ? "الرد اتبعت." : "Reply sent.";
     f.reset(); loadAdminThread(id); loadAdminTickets();
   }));
   $$("[data-aclose]").forEach((b) => b.addEventListener("click", async () => {
