@@ -425,3 +425,22 @@ table.adm input.mini{width:88px}
 .check-line.invalid{color:#ff9c8a}
 .terms-line{align-items:flex-start;font-size:13.5px;line-height:1.7;margin-block:18px 0}
 .terms-line input{margin-block-start:4px}
+
+/* phase 2: timeline, messages, admin bars */
+.tl{margin-block:14px;padding-inline-start:4px}
+.tl-label{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#b9a271;margin-bottom:8px;font-family:Inter,sans-serif}
+.tl-item{display:flex;gap:10px;align-items:flex-start;padding:4px 0;font-size:14px;color:#c8d2e4}
+.tl-dot{width:9px;height:9px;border-radius:50%;background:#e0b256;margin-top:6px;flex:none}
+.msgs{display:grid;gap:10px;margin-block:12px}
+.msg{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 14px}
+.msg.admin{border-color:rgba(224,178,86,.45);background:rgba(224,178,86,.07)}
+.msg-who{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#b9a271;margin-bottom:4px}
+.msg p{margin:0 0 6px;font-size:14px;color:#e8eef8;white-space:pre-wrap}
+.msg-form{display:flex;gap:8px;margin-block:10px}
+.msg-form input{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 12px;color:#eef3fb;font:inherit;font-size:14px}
+.bars{display:grid;gap:10px;max-width:640px}
+.bar-row{display:grid;grid-template-columns:1fr 180px 40px;gap:12px;align-items:center;font-size:14px;color:#c8d2e4}
+.bar{display:block;height:8px;border-radius:6px;background:linear-gradient(90deg,#e0b256,#b8871f);width:var(--w)}
+.months{display:flex;gap:18px;align-items:flex-end;height:150px;padding:10px 4px}
+.mcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;height:100%;justify-content:flex-end}
+.mbar{display:block;width:26px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#e0b256,#8a6516);height:var(--h);min-height:3px}

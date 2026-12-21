@@ -25,8 +25,8 @@ const T = {
   upload: AR ? "ارفع ملف" : "Upload a file",
   uploaded: AR ? "الملف اترفع" : "File uploaded",
   statuses: AR
-    ? { new: "جديد", review: "قيد المراجعة", in_progress: "جاري التنفيذ", needs_info: "يحتاج استكمال بيانات", completed: "مكتمل", delivered: "اتسلّم", closed: "مقفول", cancelled: "ملغي" }
-    : { new: "New", review: "In review", in_progress: "In progress", needs_info: "Needs information", completed: "Completed", delivered: "Delivered", closed: "Closed", cancelled: "Cancelled" },
+    ? { new: "جديد", review: "قيد المراجعة", needs_info: "في انتظار استكمال بيانات العميل", awaiting_confirm: "في انتظار تأكيد الخدمة أو الرسوم", in_progress: "جاري التنفيذ", completed: "مكتمل", delivered: "اتسلّم", closed: "مقفول", cancelled: "ملغي" }
+    : { new: "New", review: "In review", needs_info: "Waiting for client information", awaiting_confirm: "Waiting for service/fee confirmation", in_progress: "In progress", completed: "Completed", delivered: "Delivered", closed: "Closed", cancelled: "Cancelled" },
   services: AR
     ? { job: "تقديم على وظيفة", docs: "مراجعة مستندات التقديم", cv: "إعداد أو تحسين CV", website: "موقع", app: "تطبيق", ad: "إعلان", video: "فيديو", research: "بحث أو تقرير", image: "صورة أو بوستر" }
     : { job: "Job application", docs: "Document review", cv: "CV preparation", website: "Website", app: "App", ad: "Ad", video: "Video", research: "Research", image: "Image or poster" }
@@ -125,11 +125,21 @@ if (dash) {
         <p class="req-details">${(r.details || "").slice(0, 220)}</p>
         ${r.admin_note ? `<p class="req-note"><strong>${AR ? "ملاحظة المكتب" : "Office note"}:</strong> ${r.admin_note}</p>` : ""}
         <div class="req-files" data-files="${r.id}"></div>
+        <div data-timeline="${r.id}"></div>
+        <div data-msgs="${r.id}"></div>
+        <form class="msg-form" data-msgform="${r.id}"><input name="body" placeholder="${AR ? 'اكتب رسالة للإدارة عن الطلب ده' : 'Message the office about this request'}" required><button class="btn btn-ghost btn-sm" type="submit">${AR ? 'إرسال' : 'Send'}</button></form>
         <label class="btn btn-ghost btn-sm file-btn">${T.upload}<input type="file" hidden data-up="${r.id}"></label>
         <span class="muted small" data-upmsg="${r.id}"></span>
       </article>`).join("");
     $$("[data-up]").forEach((inp) => inp.addEventListener("change", () => upload(inp)));
-    data.forEach((r) => listFiles(r.id));
+    data.forEach((r) => { listFiles(r.id); loadTimeline(r.id); loadMessages(r.id); });
+    $$("[data-msgform]").forEach((f) => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = f.dataset.msgform; const body = f.body.value.trim(); if (!body) return;
+      const { data: s } = await db.auth.getSession();
+      const ins = await db.from("waai_request_messages").insert({ request_id: id, author: "client", author_id: s.session.user.id, body });
+      if (!ins.error) { f.reset(); loadMessages(id); }
+    }));
   }
 
   async function listFiles(reqId) {
@@ -175,12 +185,22 @@ if (admin) {
   async function load() {
     const { data, error } = await db.from("waai_requests").select("*").order("created_at", { ascending: false });
     if (error) { $("[data-rows]").innerHTML = '<tr><td colspan="7">' + error.message + "</td></tr>"; return; }
-    const counts = { total: data.length, open: 0, done: 0 };
-    data.forEach((r) => { if (["new", "quoted", "in_progress", "review"].includes(r.status)) counts.open++; if (r.status === "delivered" || r.status === "closed") counts.done++; });
+    const counts = { total: data.length, open: 0, done: 0, cancelled: 0, revenue: 0, overdue: 0 };
+    data.forEach((r) => {
+      if (["new", "quoted", "in_progress", "review", "needs_info", "awaiting_confirm"].includes(r.status)) counts.open++;
+      if (r.status === "delivered" || r.status === "closed" || r.status === "completed") counts.done++;
+      if (r.status === "cancelled") counts.cancelled++;
+      if (["delivered", "closed", "completed"].includes(r.status) && r.price) counts.revenue += Number(r.price);
+      if (["new", "review", "needs_info", "awaiting_confirm", "in_progress"].includes(r.status) && (Date.now() - new Date(r.created_at).getTime()) > 7 * 864e5) counts.overdue++;
+    });
     $("[data-c-total]").textContent = counts.total;
     $("[data-c-open]").textContent = counts.open;
     $("[data-c-done]").textContent = counts.done;
     $("[data-c-clients]").textContent = new Set(data.map((r) => r.user_id).filter(Boolean)).size;
+    if ($("[data-c-cancelled]")) $("[data-c-cancelled]").textContent = counts.cancelled;
+    if ($("[data-c-revenue]")) $("[data-c-revenue]").textContent = money(counts.revenue) + (AR ? " جنيه" : " EGP");
+    if ($("[data-c-overdue]")) $("[data-c-overdue]").textContent = counts.overdue;
+    renderTop(data); renderMonths(data); renderClients(data);
     $("[data-rows]").innerHTML = data.map((r) => `
       <tr data-id="${r.id}">
         <td dir="ltr"><strong>${r.ref}</strong><div class="muted small">${when(r.created_at)}</div></td>
@@ -396,4 +416,172 @@ if (of2) {
       if (field && !field.value) field.value = job + (emp ? " — " + emp : "");
     }, 120);
   }
+}
+
+
+/* ================= phase 2: timeline, messages, support, admin extras ================= */
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtTs = (x) => new Date(x).toLocaleString(AR ? "ar-EG" : "en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+async function loadTimeline(id) {
+  const box = $(`[data-timeline="${id}"]`);
+  if (!box) return;
+  const { data } = await db.from("waai_request_events").select("*").eq("request_id", id).order("created_at");
+  if (!data || !data.length) { box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="tl"><span class="tl-label">' + (AR ? "مراحل الطلب" : "Progress") + '</span>' +
+    data.map((e) => `<div class="tl-item"><span class="tl-dot"></span><span><strong>${T.statuses[e.status] || e.status}</strong> <span class="muted small">${fmtTs(e.created_at)}</span></span></div>`).join("") + "</div>";
+}
+
+async function loadMessages(id) {
+  const box = $(`[data-msgs="${id}"]`);
+  if (!box) return;
+  const { data } = await db.from("waai_request_messages").select("*").eq("request_id", id).order("created_at");
+  if (!data || !data.length) { box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="msgs">' + data.map((m) =>
+    `<div class="msg ${m.author}"><span class="msg-who">${m.author === "admin" ? (AR ? "الإدارة" : "Office") : (AR ? "انت" : "You")}</span><p>${esc(m.body)}</p><span class="muted small">${fmtTs(m.created_at)}</span></div>`).join("") + "</div>";
+}
+
+/* ---------------- support (tickets) ---------------- */
+const supportRoot = $("[data-support]");
+if (supportRoot) {
+  (async () => {
+    const p = await profile();
+    if (!p) { location.href = "../login/?next=support"; return; }
+    $("[data-who]").textContent = p.profile?.full_name || p.session.user.email;
+    await loadTickets();
+  })();
+  const tForm = $("[data-ticket-form]");
+  if (tForm) tForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("[data-ticket-msg]"); msg.textContent = T.saving;
+    const { data: s } = await db.auth.getSession();
+    let reqId = null;
+    const refIn = (tForm.request_ref.value || "").trim();
+    if (refIn) {
+      const { data: rr } = await db.from("waai_requests").select("id").ilike("ref", refIn).maybeSingle();
+      reqId = rr ? rr.id : null;
+      if (!reqId) { msg.textContent = AR ? "مفيش طلب بالرقم ده في حسابك." : "No request with that reference in your account."; return; }
+    }
+    const { data: t, error } = await db.from("waai_tickets").insert({
+      user_id: s.session.user.id, subject: tForm.subject.value.trim(),
+      category: tForm.category.value, request_id: reqId
+    }).select().single();
+    if (error) { msg.textContent = error.message; return; }
+    await db.from("waai_ticket_messages").insert({ ticket_id: t.id, author: "client", author_id: s.session.user.id, body: tForm.body.value.trim() });
+    msg.textContent = AR ? "التذكرة اتفتحت: " + t.ref : "Ticket opened: " + t.ref;
+    tForm.reset(); await loadTickets();
+  });
+  async function loadTickets() {
+    const box = $("[data-tickets]");
+    const { data, error } = await db.from("waai_tickets").select("*").order("created_at", { ascending: false });
+    if (error) { box.innerHTML = '<p class="muted">' + error.message + "</p>"; return; }
+    if (!data.length) { box.innerHTML = '<p class="muted">' + (AR ? "مفيش تذاكر لسه." : "No tickets yet.") + "</p>"; return; }
+    box.innerHTML = data.map((t) => `<article class="req" data-ticket="${t.id}">
+      <div class="req-top"><span class="req-ref" dir="ltr">${t.ref}</span><span class="pill">${t.category === "complaint" ? (AR ? "شكوى" : "Complaint") : (AR ? "استفسار" : "Inquiry")}</span><span class="pill st-${t.status === "closed" ? "closed" : t.status === "answered" ? "completed" : "new"}">${t.status === "answered" ? (AR ? "اترد عليها" : "Answered") : t.status === "closed" ? (AR ? "مقفولة" : "Closed") : (AR ? "مفتوحة" : "Open")}</span></div>
+      <h3>${esc(t.subject)}</h3>
+      <p class="muted small">${fmtTs(t.created_at)}</p>
+      <div data-thread="${t.id}"></div>
+      <form class="msg-form" data-treply="${t.id}"><input name="body" placeholder="${AR ? "اكتب ردك" : "Write a reply"}" required><button class="btn btn-ghost btn-sm" type="submit">${AR ? "إرسال" : "Send"}</button></form>
+    </article>`).join("");
+    data.forEach((t) => loadThread(t.id));
+    $$("[data-treply]").forEach((f) => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = f.dataset.treply; const body = f.body.value.trim(); if (!body) return;
+      const { data: s } = await db.auth.getSession();
+      await db.from("waai_ticket_messages").insert({ ticket_id: id, author: "client", author_id: s.session.user.id, body });
+      await db.from("waai_tickets").update({ status: "open" }).eq("id", id);
+      f.reset(); loadThread(id);
+    }));
+  }
+  async function loadThread(id) {
+    const box = $(`[data-thread="${id}"]`);
+    if (!box) return;
+    const { data } = await db.from("waai_ticket_messages").select("*").eq("ticket_id", id).order("created_at");
+    box.innerHTML = '<div class="msgs">' + (data || []).map((m) =>
+      `<div class="msg ${m.author}"><span class="msg-who">${m.author === "admin" ? (AR ? "الإدارة" : "Office") : (AR ? "انت" : "You")}</span><p>${esc(m.body)}</p><span class="muted small">${fmtTs(m.created_at)}</span></div>`).join("") + "</div>";
+  }
+}
+
+/* ---------------- admin extras ---------------- */
+function renderTop(data) {
+  const box = $("[data-top]"); if (!box) return;
+  const m = {};
+  data.forEach((r) => { const k = T.services[r.service] || r.service; m[k] = (m[k] || 0) + 1; });
+  const rows = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  box.innerHTML = rows.length ? rows.map(([k, v]) => `<div class="bar-row"><span>${k}</span><span class="bar" style="--w:${(v / rows[0][1]) * 100}%"></span><strong>${v}</strong></div>`).join("") : '<p class="muted small">—</p>';
+}
+
+function renderMonths(data) {
+  const box = $("[data-months]"); if (!box) return;
+  const now = new Date(); const out = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const k = d.toISOString().slice(0, 7);
+    out.push([d.toLocaleDateString(AR ? "ar-EG" : "en-GB", { month: "short" }), data.filter((r) => String(r.created_at).slice(0, 7) === k).length]);
+  }
+  const max = Math.max(1, ...out.map((o) => o[1]));
+  box.innerHTML = out.map(([k, v]) => `<div class="mcol"><span class="mbar" style="--h:${(v / max) * 100}%"></span><strong>${v}</strong><span class="muted small">${k}</span></div>`).join("");
+}
+
+async function renderClients(data) {
+  const box = $("[data-clients-rows]"); if (!box) return;
+  const { data: profs } = await db.from("waai_profiles").select("*");
+  const by = {};
+  data.forEach((r) => { if (r.user_id) { by[r.user_id] = by[r.user_id] || { n: 0, last: r.created_at }; by[r.user_id].n++; if (r.created_at > by[r.user_id].last) by[r.user_id].last = r.created_at; } });
+  const rows = (profs || []).map((p) => ({ p, ...(by[p.id] || { n: 0, last: null }) }));
+  box.innerHTML = rows.map(({ p, n, last }) => `<tr><td>${esc(p.full_name || "—")}</td><td dir="ltr">${esc(p.email || "—")}</td><td dir="ltr">${esc(p.phone || "—")}</td><td>${p.role}</td><td>${n}</td><td>${last ? fmtTs(last) : "—"}</td></tr>`).join("") || '<tr><td colspan="6">—</td></tr>';
+}
+
+const adminRoot2 = $("[data-admin]");
+if (adminRoot2) {
+  setTimeout(() => { loadAdminTickets(); loadAdminLog(); }, 600);
+  const csvBtn = $("[data-export-csv]");
+  if (csvBtn) csvBtn.addEventListener("click", async () => {
+    const { data } = await db.from("waai_requests").select("*").order("created_at", { ascending: false });
+    const cols = ["ref", "created_at", "service", "status", "name", "phone", "email", "price", "details"];
+    const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const csv = [cols.join(",")].concat((data || []).map((r) => cols.map((c) => q(c === "service" ? (T.services[r[c]] || r[c]) : r[c])).join(","))).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "waai-requests-" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.click();
+  });
+}
+
+async function loadAdminTickets() {
+  const box = $("[data-admin-tickets]"); if (!box) return;
+  const { data } = await db.from("waai_tickets").select("*").order("created_at", { ascending: false });
+  if (!data || !data.length) { box.innerHTML = '<p class="muted small">' + (AR ? "مفيش تذاكر." : "No tickets.") + "</p>"; return; }
+  box.innerHTML = data.map((t) => `<article class="req" data-aticket="${t.id}">
+    <div class="req-top"><span class="req-ref" dir="ltr">${t.ref}</span><span class="pill">${t.category === "complaint" ? (AR ? "شكوى" : "Complaint") : (AR ? "استفسار" : "Inquiry")}</span><span class="pill">${t.status}</span></div>
+    <h3>${esc(t.subject)}</h3><p class="muted small">${fmtTs(t.created_at)}</p>
+    <div data-athread="${t.id}"></div>
+    <form class="msg-form" data-areply="${t.id}"><input name="body" placeholder="${AR ? "رد الإدارة" : "Office reply"}" required><button class="btn btn-gold btn-sm" type="submit">${AR ? "رد" : "Reply"}</button></form>
+    <button class="btn btn-ghost btn-sm" data-aclose="${t.id}">${AR ? "اقفل التذكرة" : "Close ticket"}</button>
+  </article>`).join("");
+  data.forEach((t) => loadAdminThread(t.id));
+  $$("[data-areply]").forEach((f) => f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = f.dataset.areply; const body = f.body.value.trim(); if (!body) return;
+    const { data: s } = await db.auth.getSession();
+    await db.from("waai_ticket_messages").insert({ ticket_id: id, author: "admin", author_id: s.session.user.id, body });
+    await db.from("waai_tickets").update({ status: "answered" }).eq("id", id);
+    f.reset(); loadAdminThread(id); loadAdminTickets();
+  }));
+  $$("[data-aclose]").forEach((b) => b.addEventListener("click", async () => {
+    await db.from("waai_tickets").update({ status: "closed" }).eq("id", b.dataset.aclose);
+    loadAdminTickets();
+  }));
+}
+async function loadAdminThread(id) {
+  const box = $(`[data-athread="${id}"]`); if (!box) return;
+  const { data } = await db.from("waai_ticket_messages").select("*").eq("ticket_id", id).order("created_at");
+  box.innerHTML = '<div class="msgs">' + (data || []).map((m) => `<div class="msg ${m.author}"><span class="msg-who">${m.author === "admin" ? (AR ? "الإدارة" : "Office") : (AR ? "العميل" : "Client")}</span><p>${esc(m.body)}</p><span class="muted small">${fmtTs(m.created_at)}</span></div>`).join("") + "</div>";
+}
+async function loadAdminLog() {
+  const box = $("[data-log]"); if (!box) return;
+  const { data } = await db.from("waai_admin_log").select("*").order("created_at", { ascending: false }).limit(30);
+  if (!data || !data.length) { box.innerHTML = '<p class="muted small">' + (AR ? "مفيش عمليات مسجلة بعد." : "No logged actions yet.") + "</p>"; return; }
+  box.innerHTML = '<div class="table-wrap"><table class="adm"><thead><tr><th>' + (AR ? "الوقت" : "Time") + '</th><th>' + (AR ? "العملية" : "Action") + '</th><th>' + (AR ? "الطلب" : "Request") + '</th><th>' + (AR ? "التفاصيل" : "Detail") + "</th></tr></thead><tbody>" +
+    data.map((l) => `<tr><td class="muted small">${fmtTs(l.created_at)}</td><td>${l.action}</td><td dir="ltr">${esc(l.entity_id || "")}</td><td class="muted small">${esc(l.detail || "")}</td></tr>`).join("") + "</tbody></table></div>";
 }
