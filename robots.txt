@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard/
+Disallow: /admin/
+Disallow: /login/
+Disallow: /signup/
+Disallow: /support/
+Disallow: /en/dashboard/
+Disallow: /en/admin/
+Disallow: /en/login/
+Disallow: /en/signup/
+Disallow: /en/support/
+Sitemap: https://hassan-ha9181.github.io/waai/sitemap.xml
