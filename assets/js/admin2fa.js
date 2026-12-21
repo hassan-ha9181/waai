@@ -44,7 +44,7 @@ if (admin) {
         <button class="btn btn-gold btn-sm" type="button" data-mfa-start>${AR ? "ابدأ التفعيل" : "Start setup"}</button>
         <div data-mfa-enroll></div></div>`);
       gate.querySelector("[data-mfa-start]").addEventListener("click", async () => {
-        const { data, error } = await db.auth.mfa.enroll({ factorType: "totp", friendlyName: "WAAI admin" });
+        const { data, error } = await db.auth.mfa.enroll({ factorType: "totp", friendlyName: "WAAI " + new Date().toISOString().slice(0, 16) });
         if (error) { gate.querySelector("[data-mfa-enroll]").innerHTML = `<p class="notice-line bad">${esc(error.message)}</p>`; return; }
         const raw = data.totp.qr_code || "";
         const m = raw.match(/<svg[\s\S]*?<\/svg>/i);
