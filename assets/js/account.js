@@ -125,6 +125,7 @@ if (dash) {
         <p class="req-details">${(r.details || "").slice(0, 220)}</p>
         ${r.admin_note ? `<p class="req-note"><strong>${AR ? "ملاحظة المكتب" : "Office note"}:</strong> ${r.admin_note}</p>` : ""}
         <div class="req-files" data-files="${r.id}"></div>
+        <div data-quote-box="${r.id}"></div>
         <div data-timeline="${r.id}"></div>
         <div data-msgs="${r.id}"></div>
         <form class="msg-form" data-msgform="${r.id}"><input name="body" placeholder="${AR ? 'اكتب رسالة للإدارة عن الطلب ده' : 'Message the office about this request'}" required><button class="btn btn-ghost btn-sm" type="submit">${AR ? 'إرسال' : 'Send'}</button></form>
@@ -132,7 +133,7 @@ if (dash) {
         <span class="muted small" data-upmsg="${r.id}"></span>
       </article>`).join("");
     $$("[data-up]").forEach((inp) => inp.addEventListener("change", () => upload(inp)));
-    data.forEach((r) => { listFiles(r.id); loadTimeline(r.id); loadMessages(r.id); });
+    data.forEach((r) => { listFiles(r.id); loadTimeline(r.id); loadMessages(r.id); loadQuote(r.id); });
     $$("[data-msgform]").forEach((f) => f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = f.dataset.msgform; const body = f.body.value.trim(); if (!body) return;
@@ -209,9 +210,17 @@ if (admin) {
         <td class="cell-details">${(r.details || "").slice(0, 160)}</td>
         <td><select data-status>${Object.entries(T.statuses).map(([k, v]) => `<option value="${k}"${k === r.status ? " selected" : ""}>${v}</option>`).join("")}</select></td>
         <td><input data-price class="mini" inputmode="decimal" value="${r.price ?? ""}" placeholder="—"></td>
-        <td><button class="btn btn-gold btn-sm" data-save>${AR ? "حفظ" : "Save"}</button></td>
+        <td><button class="btn btn-gold btn-sm" data-save>${AR ? "حفظ" : "Save"}</button>
+          <button class="btn btn-ghost btn-sm" data-quote="${r.id}">${AR ? "عرض سعر" : "Quote"}</button></td>
       </tr>`).join("");
     $$("[data-save]").forEach((b) => b.addEventListener("click", () => save(b.closest("tr"))));
+    $$("[data-quote]").forEach((b) => b.addEventListener("click", async () => {
+      const amount = prompt(AR ? "قيمة عرض السعر بالجنيه:" : "Quote amount in EGP:");
+      if (!amount || isNaN(Number(amount))) return;
+      const covers = prompt(AR ? "العرض بيشمل إيه؟" : "What does the quote cover?") || "";
+      const { error } = await db.from("waai_quotes").insert({ request_id: b.dataset.quote, amount: Number(amount), covers, note: null, created_by: null });
+      alert(error ? error.message : (AR ? "العرض اتبعت للعميل وبيظهر في حسابه." : "Quote sent; it shows in the client account."));
+    }));
   }
 
   async function save(tr) {
@@ -643,4 +652,32 @@ if (alertForm) {
     await loadAlert();
   });
   setTimeout(loadAlert, 700);
+}
+
+
+/* ---------------- custom quotes (client side) ---------------- */
+async function loadQuote(reqId) {
+  const box = $(`[data-quote-box="${reqId}"]`);
+  if (!box) return;
+  const { data } = await db.from("waai_quotes").select("*").eq("request_id", reqId).order("created_at", { ascending: false }).limit(1);
+  const q = data && data[0];
+  if (!q) { box.innerHTML = ""; return; }
+  const st = q.status === "accepted" ? (AR ? "وافقت على السعر" : "Accepted") : q.status === "rejected" ? (AR ? "رفضت السعر" : "Rejected") : q.status === "withdrawn" ? (AR ? "اتسحب" : "Withdrawn") : (AR ? "عرض سعر بانتظار ردك" : "Quote awaiting your reply");
+  const cls = q.status === "accepted" ? "pill-real" : q.status === "rejected" ? "pill-sample" : "";
+  box.innerHTML = `<div class="quote-box">
+    <div class="req-top"><span class="pill ${cls}">${st}</span><strong class="quote-amount">${Number(q.amount).toLocaleString("en-US")} ${AR ? "جنيه" : "EGP"}</strong></div>
+    ${q.covers ? `<p class="muted small">${AR ? "بيشمل: " : "Covers: "}${esc(q.covers)}</p>` : ""}
+    <p class="muted small">${AR ? "السعر ده مش بيبدأ أي تنفيذ لوحده. التنفيذ بيبدأ بعد موافقتك، والدفع مش على الموقع." : "This price does not start any work by itself. Work begins after you agree, and no payment is taken on the site."}</p>
+    ${q.status === "sent" ? `<div class="form-actions" style="margin:0">
+      <button class="btn btn-gold btn-sm" data-q-accept="${q.id}">${AR ? "أوافق على السعر" : "Accept the price"}</button>
+      <button class="btn btn-ghost btn-sm" data-q-reject="${q.id}">${AR ? "أرفض" : "Reject"}</button></div>` : ""}
+  </div>`;
+  const act = async (id, status) => {
+    await db.from("waai_quotes").update({ status, responded_at: new Date().toISOString() }).eq("id", id);
+    await db.from("waai_request_messages").insert({ request_id: reqId, author: "client", body: status === "accepted" ? (AR ? "وافقت على عرض السعر." : "I accepted the quote.") : (AR ? "رفضت عرض السعر." : "I rejected the quote.") });
+    loadQuote(reqId); loadMessages(reqId);
+  };
+  const a = box.querySelector("[data-q-accept]"), r = box.querySelector("[data-q-reject]");
+  if (a) a.addEventListener("click", () => act(a.dataset.qAccept, "accepted"));
+  if (r) r.addEventListener("click", () => act(r.dataset.qReject, "rejected"));
 }

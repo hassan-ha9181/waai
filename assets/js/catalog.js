@@ -46,6 +46,7 @@ if (pk) {
         <h3>${esc(name)}</h3>
         <p class="pack-price">${p.price == null ? (AR ? "السعر يتحدد بعد المراجعة" : "Price confirmed after review") : (p.is_from ? (AR ? "تبدأ من " : "From ") : "") + money(p.price) + (AR ? " جنيه" : " EGP")}</p>
         ${contents ? `<ul class="cb-list">${contents.split(/[،,\n]/).map((c) => c.trim()).filter(Boolean).map((c) => `<li><span>${esc(c)}</span></li>`).join("")}</ul>` : ""}
+        <p class="muted small">${AR ? "السعر بيتحدد بعد ما تراجع الإدارة طلبك، وبنبلغك بيه قبل التنفيذ. مفيش تنفيذ بيبدأ ومفيش رسوم بتتحصل قبل موافقتك." : "The price is set after the office reviews your request and is shared with you before work starts. No work begins and no fee is taken before you agree."}</p>
         ${turn ? `<p class="muted small">${AR ? "مدة التنفيذ: " : "Turnaround: "}${esc(turn)}</p>` : ""}
         ${ex ? `<p class="muted small">${AR ? "لا تشمل: " : "Does not include: "}${esc(ex)}</p>` : ""}
         <a class="btn btn-gold btn-sm" href="../order/">${AR ? "اطلب الباقة" : "Request this package"}</a>
