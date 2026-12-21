@@ -8,6 +8,9 @@ const db = createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 
 const AR = document.documentElement.lang === "ar";
+const emptyState = (title, body, ctaText, ctaHref) => `<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#e0b256" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7" stroke-linecap="round"/><circle cx="18" cy="16" r="3.2"/></svg>
+  <strong>${esc(title)}</strong><span>${esc(body)}</span>${ctaText ? `<a href="${ctaHref}">${esc(ctaText)}</a>` : ""}</div>`;
 const T = {
   needLogin: AR ? "لازم تسجل دخول الأول." : "Sign in first.",
   badEmail: AR ? "الإيميل مش مظبوط." : "That email does not look right.",
@@ -123,7 +126,7 @@ if (dash) {
     const box = $("[data-requests]");
     const { data, error } = await db.from("waai_requests").select("*").order("created_at", { ascending: false });
     if (error) { box.innerHTML = '<p class="muted">' + error.message + "</p>"; return; }
-    if (!data.length) { box.innerHTML = '<p class="muted">' + T.empty + '</p><a class="btn btn-gold btn-sm" href="../order/">' + (AR ? "اطلب خدمتك" : "Order a service") + "</a>"; return; }
+    if (!data.length) { box.innerHTML = emptyState(AR ? "لسه مفيش طلبات" : "No requests yet", AR ? "ابدأ طلبك الأول واختار الخدمة اللي محتاجها، وهنرد عليك بالسعر والمدة." : "Start your first request and pick the service you need; we will reply with price and timeline.", AR ? "اطلب خدمتك" : "Start a request", "../order/"); return; }
     box.innerHTML = data.map((r) => `
       <article class="req" data-req="${r.id}">
         <div class="req-top">
@@ -302,11 +305,14 @@ if (orderForm) {
       budget: orderForm.querySelector("[name=budget]").value.trim() || null
     };
     const box = document.querySelector("[data-ref-box]");
+    const submitBtn = orderForm.querySelector("button[type=submit]");
+    if (submitBtn) submitBtn.setAttribute("aria-busy", "true");
     const note = document.createElement("p");
     note.className = "muted small";
     note.textContent = T.saving;
     box.appendChild(note);
     const res = await (window.waaiSubmit ? window.waaiSubmit("order", payload, orderForm) : Promise.resolve({ ok: false, error: "no-guard" }));
+    if (submitBtn) submitBtn.removeAttribute("aria-busy");
     note.textContent = res.ok ? (AR ? "الطلب اتسجل في النظام." : "Request saved in the system.")
       : res.error === "no-token" ? (AR ? "فحص الأمان لسه ماخلصش. استنى لحظة وجرب تبع، أو كلمنا على واتساب 01015431627." : "The security check has not finished. Wait a moment and try again, or WhatsApp 01015431627.")
       : (AR ? "الطلب ما اتسجلش في النظام: " : "Could not save the request: ") + String(res.error || "");
@@ -528,7 +534,7 @@ if (supportRoot) {
     const box = $("[data-tickets]");
     const { data, error } = await db.from("waai_tickets").select("*").order("created_at", { ascending: false });
     if (error) { box.innerHTML = '<p class="muted">' + error.message + "</p>"; return; }
-    if (!data.length) { box.innerHTML = '<p class="muted">' + (AR ? "مفيش تذاكر لسه." : "No tickets yet.") + "</p>"; return; }
+    if (!data.length) { box.innerHTML = emptyState(AR ? "مفيش تذاكر" : "No tickets", AR ? "لو عندك استفسار عن طلب أو مشكلة، افتح تذكرة من الفورم اللي فوق." : "If you have a question about a request or a problem, open a ticket with the form above."); return; }
     box.innerHTML = data.map((t) => `<article class="req" data-ticket="${t.id}">
       <div class="req-top"><span class="req-ref" dir="ltr">${t.ref}</span><span class="pill">${t.category === "complaint" ? (AR ? "شكوى" : "Complaint") : (AR ? "استفسار" : "Inquiry")}</span><span class="pill st-${t.status === "closed" ? "closed" : t.status === "answered" ? "completed" : "new"}">${t.status === "answered" ? (AR ? "اترد عليها" : "Answered") : t.status === "closed" ? (AR ? "مقفولة" : "Closed") : (AR ? "مفتوحة" : "Open")}</span></div>
       <h3>${esc(t.subject)}</h3>

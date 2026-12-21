@@ -541,3 +541,16 @@ table.adm input.mini{width:88px}
 }
 .mfa-qr{background:#fff;padding:10px;border-radius:12px;width:210px;height:210px;display:grid;place-items:center;margin-block:12px}
 .mfa-qr svg,.mfa-qr img{width:190px;height:190px;display:block}
+
+/* --- refresh: empty states, mobile table hint, submit feedback --- */
+.empty-state{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:34px 18px;border:1px dashed rgba(224,178,86,.28);border-radius:16px;background:rgba(224,178,86,.04)}
+.empty-state svg{width:26px;height:26px;opacity:.85}
+.empty-state strong{font-size:15px;color:#eef3ff;font-weight:600}
+.empty-state span{font-size:13px;color:#9fb0c9;line-height:1.7;max-width:34ch}
+.empty-state a{color:#e0b256;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:760px){
+  .table-wrap{position:relative}
+  .table-wrap::after{content:"اسحب لليسار لرؤية باقي الأعمدة ←";display:block;font-size:11.5px;color:#9fb0c9;padding:8px 12px 0;letter-spacing:.01em}
+  html[lang=en] .table-wrap::after{content:"Swipe left for more columns →"}
+}
+.btn[aria-busy="true"]{opacity:.65;pointer-events:none;cursor:progress}
