@@ -117,13 +117,13 @@ if (dash) {
     box.innerHTML = data.map((r) => `
       <article class="req" data-req="${r.id}">
         <div class="req-top">
-          <span class="req-ref" dir="ltr">${r.ref}</span>
+          <span class="req-ref" dir="ltr">${esc(r.ref)}</span>
           <span class="pill st-${r.status}">${T.statuses[r.status] || r.status}</span>
         </div>
-        <h3>${T.services[r.service] || r.service}</h3>
+        <h3>${esc(T.services[r.service] || r.service)}</h3>
         <p class="muted">${when(r.created_at)}${r.price ? " · " + money(r.price) + (AR ? " جنيه" : " EGP") : ""}</p>
-        <p class="req-details">${(r.details || "").slice(0, 220)}</p>
-        ${r.admin_note ? `<p class="req-note"><strong>${AR ? "ملاحظة المكتب" : "Office note"}:</strong> ${r.admin_note}</p>` : ""}
+        <p class="req-details">${esc((r.details || "").slice(0, 220))}</p>
+        ${r.admin_note ? `<p class="req-note"><strong>${AR ? "ملاحظة المكتب" : "Office note"}:</strong> ${esc(r.admin_note)}</p>` : ""}
         <div class="req-files" data-files="${r.id}"></div>
         <div data-quote-box="${r.id}"></div>
         <div data-timeline="${r.id}"></div>
@@ -147,7 +147,7 @@ if (dash) {
     const box = $(`[data-files="${reqId}"]`);
     const { data } = await db.from("waai_files").select("*").eq("request_id", reqId).order("created_at");
     if (!data || !data.length) return;
-    box.innerHTML = data.map((f) => `<a class="file-chip" href="#" data-dl="${f.path}">${f.filename}</a>`).join("");
+    box.innerHTML = data.map((f) => `<a class="file-chip" href="#" data-dl="${esc(f.path)}">${esc(f.filename)}</a>`).join("");
     $$("[data-dl]", box).forEach((a) => a.addEventListener("click", async (e) => {
       e.preventDefault();
       const { data: s } = await db.storage.from("waai-files").createSignedUrl(a.dataset.dl, 60);
@@ -204,10 +204,10 @@ if (admin) {
     renderTop(data); renderMonths(data); renderClients(data);
     $("[data-rows]").innerHTML = data.map((r) => `
       <tr data-id="${r.id}">
-        <td dir="ltr"><strong>${r.ref}</strong><div class="muted small">${when(r.created_at)}</div></td>
+        <td dir="ltr"><strong>${esc(r.ref)}</strong><div class="muted small">${when(r.created_at)}</div></td>
         <td>${T.services[r.service] || r.service}</td>
-        <td>${r.name}<div class="muted small" dir="ltr">${r.phone}</div></td>
-        <td class="cell-details">${(r.details || "").slice(0, 160)}</td>
+        <td>${esc(r.name)}<div class="muted small" dir="ltr">${esc(r.phone)}</div></td>
+        <td class="cell-details">${esc((r.details || "").slice(0, 160))}</td>
         <td><select data-status>${Object.entries(T.statuses).map(([k, v]) => `<option value="${k}"${k === r.status ? " selected" : ""}>${v}</option>`).join("")}</select></td>
         <td><input data-price class="mini" inputmode="decimal" value="${r.price ?? ""}" placeholder="—"></td>
         <td><button class="btn btn-gold btn-sm" data-save>${AR ? "حفظ" : "Save"}</button>
@@ -291,8 +291,8 @@ if (adminRoot) {
     jobsBox.innerHTML = data.map((j) => `
       <div class="job-row" data-job="${j.id}">
         <div>
-          <strong>${j.title}</strong>
-          <span class="muted small"> · ${j.employer} · ${j.sector === "government" ? (AR ? "حكومي" : "Government") : (AR ? "خاص" : "Private")}${j.deadline ? " · " + String(j.deadline).slice(0, 10) : ""}</span>
+          <strong>${esc(j.title)}</strong>
+          <span class="muted small"> · ${esc(j.employer)} · ${j.sector === "government" ? (AR ? "حكومي" : "Government") : (AR ? "خاص" : "Private")}${j.deadline ? " · " + String(j.deadline).slice(0, 10) : ""}</span>
           ${j.published ? "" : '<span class="pill">' + (AR ? "مخفية" : "Hidden") + "</span>"}
         </div>
         <div class="job-row-actions">
