@@ -13,8 +13,21 @@ if (cfg.siteKey) {
       f.prepend(box);
       const id = window.turnstile.render(box, { sitekey: cfg.siteKey, theme: "dark", language: "ar" });
       f.addEventListener("submit", (ev) => {
+        if (!f.dataset.tsFirstTry) f.dataset.tsFirstTry = String(Date.now());
         const token = window.turnstile.getResponse(id);
         if (!token) {
+          const waited = Date.now() - Number(f.dataset.tsFirstTry || Date.now());
+          if (waited > 10000) {
+            // the widget could not load for this visitor: do not lock them out, but record it
+            try {
+              fetch("https://wsxmyfffltmeasfoczcn.supabase.co/rest/v1/rpc/waai_log_error", {
+                method: "POST", keepalive: true,
+                headers: { apikey: "sb_publishable_uIa4mdxBt62WyaKLJzO2XQ_uE1yEY9-", Authorization: "Bearer sb_publishable_uIa4mdxBt62WyaKLJzO2XQ_uE1yEY9-", "Content-Type": "application/json" },
+                body: JSON.stringify({ p_page: location.pathname, p_message: "turnstile widget produced no token; form allowed", p_source: "turnstile" })
+              }).catch(function () {});
+            } catch (e) {}
+            return;
+          }
           ev.preventDefault(); ev.stopImmediatePropagation();
           const note = f.querySelector("[data-ts-note]") || (() => {
             const n = document.createElement("p");
