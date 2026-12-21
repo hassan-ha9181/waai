@@ -47,8 +47,10 @@ if (admin) {
         const { data, error } = await db.auth.mfa.enroll({ factorType: "totp", friendlyName: "WAAI admin" });
         if (error) { gate.querySelector("[data-mfa-enroll]").innerHTML = `<p class="notice-line bad">${esc(error.message)}</p>`; return; }
         const raw = data.totp.qr_code || "";
-        const isSvg = raw.trim().startsWith("<svg");
-        const qrMarkup = isSvg ? raw : `<img src="${raw}" alt="QR" width="190" height="190">`;
+        const m = raw.match(/<svg[\s\S]*?<\/svg>/i);
+        const qrMarkup = m
+          ? m[0].replace(/<svg/i, '<svg style="width:190px;height:190px;display:block" width="190" height="190"')
+          : `<img src="data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(raw)))}" alt="QR" width="190" height="190">`;
         gate.querySelector("[data-mfa-enroll]").innerHTML = `
           <div class="mfa-qr">${qrMarkup}</div>
           <p class="muted small">${AR ? "أو اكتب المفتاح يدوي:" : "Or enter the key manually:"} <code dir="ltr">${esc(data.totp.secret)}</code></p>
