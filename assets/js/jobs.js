@@ -37,7 +37,7 @@ if (list) {
       <article class="job">
         <div class="job-top">
           <span class="pill ${j.sector === "government" ? "pill-gov" : "pill-priv"}">${j.sector === "government" ? (AR ? "حكومي" : "Government") : (AR ? "خاص" : "Private")}</span>
-          ${j.deadline ? `<span class="job-deadline">${AR ? "آخر موعد" : "Deadline"}: ${day(j.deadline)}</span>` : ""}
+          ${j.deadline ? `<span class="job-deadline">${AR ? "آخر موعد" : "Deadline"} <bdi>${day(j.deadline)}</bdi></span>` : ""}
         </div>
         <h3>${esc(j.title)}</h3>
         <p class="job-employer">${esc(j.employer)}${j.governorate ? " · " + esc(j.governorate) : ""}</p>
@@ -87,7 +87,7 @@ if (trackForm) {
       <div class="req-top"><span class="req-ref" dir="ltr">${esc(r.ref)}</span>
         <span class="pill st-${esc(r.status)}">${ST[r.status] || esc(r.status)}</span></div>
       <h3>${SV[r.service] || esc(r.service)}</h3>
-      <p class="muted">${AR ? "اتفتح" : "Opened"}: ${day(r.created_at)} · ${AR ? "آخر تحديث" : "Last update"}: ${day(r.updated_at)}</p>
+      <p class="muted"><bdi>${AR ? "اتفتح" : "Opened"} ${day(r.created_at)}</bdi> · <bdi>${AR ? "آخر تحديث" : "Last update"} ${day(r.updated_at)}</bdi></p>
       ${r.price ? `<p><strong>${AR ? "السعر" : "Price"}:</strong> ${Number(r.price).toLocaleString("en-US")} ${AR ? "جنيه" : "EGP"}</p>` : ""}
       <p class="muted small">${AR ? "التفاصيل الكاملة وملفاتك في حسابك." : "Full details and your files are in your account."} <a href="../dashboard/" style="color:#e0b256">${AR ? "افتح حسابي" : "Open my account"}</a></p>
     </div>`;
