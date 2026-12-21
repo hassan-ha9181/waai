@@ -28,8 +28,8 @@ const T = {
     ? { new: "جديد", review: "قيد المراجعة", in_progress: "جاري التنفيذ", needs_info: "يحتاج استكمال بيانات", completed: "مكتمل", delivered: "اتسلّم", closed: "مقفول", cancelled: "ملغي" }
     : { new: "New", review: "In review", in_progress: "In progress", needs_info: "Needs information", completed: "Completed", delivered: "Delivered", closed: "Closed", cancelled: "Cancelled" },
   services: AR
-    ? { job: "تقديم على وظيفة", website: "موقع", app: "تطبيق", ad: "إعلان", video: "فيديو", research: "بحث أو تقرير", image: "صورة أو بوستر" }
-    : { job: "Job application", website: "Website", app: "App", ad: "Ad", video: "Video", research: "Research", image: "Image" }
+    ? { job: "تقديم على وظيفة", docs: "مراجعة مستندات التقديم", cv: "إعداد أو تحسين CV", website: "موقع", app: "تطبيق", ad: "إعلان", video: "فيديو", research: "بحث أو تقرير", image: "صورة أو بوستر" }
+    : { job: "Job application", docs: "Document review", cv: "CV preparation", website: "Website", app: "App", ad: "Ad", video: "Video", research: "Research", image: "Image or poster" }
 };
 
 const $ = (s, r = document) => r.querySelector(s);
