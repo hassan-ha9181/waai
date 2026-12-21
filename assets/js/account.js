@@ -630,7 +630,7 @@ async function loadAdminContacts() {
     <h3>${esc(m.name)}</h3>
     <p class="muted small">${m.method === "email" ? (AR ? "إيميل" : "Email") : m.method === "phone" ? (AR ? "تليفون" : "Phone") : (AR ? "واتساب" : "WhatsApp")}: <bdi dir="ltr">${esc(m.contact_value)}</bdi> · ${esc(m.inquiry)} · ${fmtTs(m.created_at)}</p>
     <div class="req-details" style="white-space:pre-wrap">${esc(m.body)}</div>
-    <p class="muted small">${AR ? "إشعار الإيميل" : "Email notification"}: ${ntLabel[m.notify_status] || esc(m.notify_status)}${m.notify_detail && m.notify_status === "failed" ? ' <span dir="ltr" class="muted">' + esc(String(m.notify_detail).slice(0, 70)) + "</span>" : ""}</p>
+    <p class="muted small">${AR ? "إشعار الإيميل" : "Email notification"}: ${ntLabel[m.notify_status] || esc(m.notify_status)}${m.complained_at ? " · " + (AR ? "تم تقديم شكوى" : "Complaint received") : ""}${m.notify_detail && m.notify_status === "failed" ? ' <span dir="ltr" class="muted">' + esc(String(m.notify_detail).slice(0, 70)) + "</span>" : ""}</p>
     <div class="form-actions" style="margin:0 0 6px">
       <select data-contact-status="${m.id}" aria-label="${AR ? "حالة الرسالة" : "Message status"}">${opts(m.status)}</select>
       ${reply}
@@ -699,7 +699,7 @@ async function loadAdminNotifLog() {
   const box = $("[data-admin-notiflog]"); if (!box) return;
   const { data, error } = await db.from("waai_notification_events").select("*").order("created_at", { ascending: false }).limit(30);
   if (error) { box.innerHTML = '<p class="notice-line bad">' + esc(error.message) + "</p>"; return; }
-  const st = { sent: AR ? "اتبعت" : "Sent", delivered: AR ? "اتسلّم" : "Delivered", bounced: AR ? "مرتجع" : "Bounced", failed: AR ? "فشل" : "Failed", delayed: AR ? "متأخر" : "Delayed" };
+  const st = { sent: AR ? "اتبعت" : "Sent", delivered: AR ? "اتسلّم" : "Delivered", bounced: AR ? "مرتجع" : "Bounced", failed: AR ? "فشل" : "Failed", delayed: AR ? "متأخر" : "Delayed", complained: AR ? "شكوى" : "Complaint" };
   if (!data || !data.length) {
     box.innerHTML = '<div class="empty-state"><strong>' + (AR ? "مفيش أحداث إشعار لسه." : "No notification events yet.") + "</strong><p>" + (AR ? "لما مزوّد الإيميل يبلّغ بحالة التسليم، بتتسجل هنا تلقائيًا." : "When the email provider reports a delivery state, it is recorded here automatically.") + "</p></div>";
     return;
