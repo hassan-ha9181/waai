@@ -13,7 +13,7 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 // login audit: watch the sign-in form on the login page
-const form = document.querySelector("[data-login-form], form[data-auth]") || (location.pathname.includes("login") ? document.querySelector("form") : null);
+const form = null; // login audit is wired in account.js where the sign-in call happens
 if (form) {
   const emailInput = form.querySelector("input[type=email], [name=email]");
   form.addEventListener("submit", async () => {

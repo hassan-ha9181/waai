@@ -84,8 +84,10 @@ if (loginForm) {
     e.preventDefault();
     const msg = $("[data-msg]");
     loginForm.querySelector("button").disabled = true;
-    const { error } = await db.auth.signInWithPassword({ email: loginForm.email.value.trim(), password: loginForm.password.value });
+    const emailIn = loginForm.email.value.trim();
+    const { error } = await db.auth.signInWithPassword({ email: emailIn, password: loginForm.password.value });
     loginForm.querySelector("button").disabled = false;
+    db.rpc("waai_log_login", { p_email: emailIn, p_outcome: error ? "failure" : "success", p_reason: error ? String(error.message || "").slice(0, 100) : null, p_agent: navigator.userAgent });
     if (error) { flash(msg, T.wrong, "bad"); return; }
     const next = new URLSearchParams(location.search).get("next");
     location.href = next === "admin" ? "../admin/" : "../dashboard/";
