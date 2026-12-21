@@ -52,6 +52,7 @@ function answer(text) {
   const t = text.toLowerCase();
   const A = ANSWERS();
   const hit = (words) => words.some((w) => t.includes(w));
+  if (hit(["قدمت", "قدملي", "بعت", "أكدت", "submit", "sent", "confirm", "did you"])) return A.done;
   if (hit(["سعر", "أسعار", "كام", "price", "cost", "fee"])) return A.prices;
   if (hit(["وظيف", "شغل", "job", "vacanc"])) return A.jobs;
   if (hit(["سيرة", "cv", "resume"])) return A.cv;
@@ -59,7 +60,7 @@ function answer(text) {
   if (hit(["متابعة", "رقم مرجعي", "track", "reference"])) return A.track;
   if (hit(["خصوص", "أمان", "privacy", "secure"])) return A.privacy;
   if (hit(["مستقل", "حكومة", "independ", "government"])) return A.independent;
-  if (hit(["قدمت", "بعت", "أكدت", "submit", "sent", "confirm"])) return A.done;
+
   return AR ? "مش متأكد إني فهمت. جرّب تسألني عن: الأسعار، الوظائف، السيرة الذاتية، طريقة الطلب، متابعة طلب، الخصوصية. وممكن تفتح صفحة «تواصل معنا» لو محتاج رد من الإدارة." : "I am not sure I understood. Ask me about prices, vacancies, the CV builder, how to order, tracking, or privacy. For a human reply, use the contact page.";
 }
 
